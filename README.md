@@ -1,6 +1,6 @@
 # Uphill → Flat Pace Converter
 
-Rechnet Laufband-Steigungsläufe in ein flaches Äquivalent um: Flach-Pace, Flach-Distanz, Höhenmeter, VAM, Energie und wie viel weniger Aufprall-Belastung entsteht als bei einem flachen Strassenlauf mit gleichem Aufwand.
+Rechnet Laufband-Steigungsläufe in ein flaches Äquivalent um, ausgehend von Dauer, Distanz oder Ziel-Höhenmetern: Flach-Pace, Flach-Distanz, Höhenmeter, VAM, Energie und wie viel weniger Aufprall-Belastung entsteht als bei einem flachen Strassenlauf mit gleichem Aufwand.
 
 **App:** https://nullkru.github.io/uphilltready/
 Auf dem Smartphone öffnen und «Zum Home-Bildschirm» (iPhone) bzw. «App installieren» (Android) wählen. Funktioniert danach auch offline.

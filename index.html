@@ -92,7 +92,7 @@ a{color:var(--blue)}
 
 <section class="band"><div class="wrap">
 <h1>Uphill → Flat Pace Converter</h1>
-<p class="sub">Steigung, Tempo und Dauer oder Distanz eingeben. Der Rechner zeigt, welchem Tempo auf flacher Strecke dein Aufwand entspricht, nach der ACSM-Laufgleichung, mit Minetti et al. (2002) als Vergleich.</p>
+<p class="sub">Steigung, Tempo und Dauer, Distanz oder Ziel-Höhenmeter eingeben. Der Rechner zeigt, welchem Tempo auf flacher Strecke dein Aufwand entspricht, nach der ACSM-Laufgleichung, mit Minetti et al. (2002) als Vergleich.</p>
 
 <div class="top">
 <form class="panel" id="f" autocomplete="off">
@@ -103,9 +103,11 @@ a{color:var(--blue)}
  <div class="seg" role="group" aria-label="Eingabe">
   <button type="button" id="mT" aria-pressed="true">Dauer</button>
   <button type="button" id="mD" aria-pressed="false">Distanz</button>
+  <button type="button" id="mH" aria-pressed="false">Höhenmeter</button>
  </div>
  <div class="row">
   <div id="tBox"><label for="t">Dauer <span class="unit">min oder mm:ss</span></label><input id="t" type="text" inputmode="decimal" value="20"></div>
+  <div id="hBox" hidden><label for="h">Ziel <span class="unit">Höhenmeter</span></label><input id="h" type="number" inputmode="numeric" step="50" min="0" value="500"></div>
   <div id="dBox" hidden><label for="d">Distanz <span class="unit">km (Band)</span></label><input id="d" type="number" inputmode="decimal" step="0.1" min="0" value="3"></div>
   <div><label for="kg">Gewicht <span class="unit">kg, für kcal</span></label><input id="kg" type="number" inputmode="decimal" step="0.5" min="30" max="150" value="70"></div>
  </div>
@@ -115,6 +117,7 @@ a{color:var(--blue)}
   <button type="button" data-p="9,9,d,3">9 % · 3 km</button>
   <button type="button" data-p="15,6.5,t,30">15 % · 6.5 km/h · 30 min</button>
   <button type="button" data-p="5,11,t,10">5 % · 11 km/h · 10 min</button>
+  <button type="button" data-p="12,7.5,h,500">500 Hm · 12 % · 7.5 km/h</button>
  </div>
  <label class="chk"><input type="checkbox" id="road"><span>Mit Strasse vergleichen: Laufband 1 % = Strasse flach (Luftwiderstand, Jones &amp; Doust 1996)</span></label>
 </form>
@@ -122,10 +125,10 @@ a{color:var(--blue)}
 <div class="read" aria-live="polite">
  <div class="big"><b id="rPace">–</b><span id="rPaceU">min/km flach</span></div>
  <div class="kp">
-  <div>Höhenmeter<strong id="rHm">–</strong></div>
+  <div><span id="kl1">Höhenmeter</span><strong id="rHm">–</strong></div>
   <div>Flach-Distanz<strong id="rFd">–</strong></div>
   <div>Flach-Tempo<strong id="rFv">–</strong></div>
-  <div>Aufwand-Faktor<strong id="rFx">–</strong></div>
+  <div><span id="kl4">Aufwand-Faktor</span><strong id="rFx">–</strong></div>
  </div>
  <div class="imp"><div class="impbar"><i id="rImpBar"></i></div><p><b id="rImp">–</b> <span id="rImpT">weniger Aufprall-Belastung als flach auf der Strasse im gleichen Aufwand</span></p></div>
  <p class="warn" id="warn" hidden></p>
@@ -142,7 +145,7 @@ a{color:var(--blue)}
 
 <section class="band" style="padding-top:0"><div class="wrap">
 <h2 id="tH">Gleiches Tempo, andere Steigung</h2>
-<div class="scroll"><table id="tab"><thead><tr><th>Steigung</th><th>Faktor</th><th>Flach-Pace</th><th>Flach km/h</th><th>Hm/h</th><th>Minetti-Pace</th><th>Aufprall</th></tr></thead><tbody></tbody></table></div>
+<div class="scroll"><table id="tab"><thead id="tabH"><tr><th>Steigung</th><th>Faktor</th><th>Flach-Pace</th><th>Flach km/h</th><th>Hm/h</th><th>Minetti-Pace</th><th>Aufprall</th></tr></thead><tbody></tbody></table></div>
 </div></section>
 
 <section class="band" style="padding-top:0"><div class="wrap two">
@@ -229,17 +232,21 @@ let S={};
 function calc(){
  const g=Math.max(0,Math.min(40,num($('g').value)))/100,v=num($('v').value),kg=num($('kg').value)||70,road=$('road').checked;
  let t,d;
- if(mode==='t'){t=minutes($('t').value);d=v*t/60}else{d=num($('d').value);t=v>0?d/v*60:0}
+ const hT=num($('h').value);
+ if(mode==='t'){t=minutes($('t').value);d=v*t/60}else if(mode==='h'){d=g>0?hT/1000/Math.sin(Math.atan(g)):0;t=v>0?d/v*60:0}else{d=num($('d').value);t=v>0?d/v*60:0}
  const F=factors(g,road),ang=Math.atan(g);
  const hm=d*1000*Math.sin(ang),hor=d*Math.cos(ang);
  S={g,v,t,d,kg,road,F,hm,hor};
  $('rPace').textContent=pace(v*F.p);
- $('rHm').textContent=f0(hm)+' m';
+ const H=mode==='h';
+ $('kl1').textContent=H?'Banddistanz':'Höhenmeter';$('kl4').textContent=H?'Dauer':'Aufwand-Faktor';
+ $('rHm').textContent=H?f2(d)+' km':f0(hm)+' m';
  $('rFd').textContent=f2(d*F.p)+' km';
  $('rFv').textContent=f1(v*F.p)+' km/h';
- $('rFx').textContent='× '+f2(F.p);
+ $('rFx').textContent=H?hms(t):'× '+f2(F.p);
  const w=$('warn');
  if(v>0&&v<7.5){w.hidden=false;w.textContent='Unter 7.5 km/h gehen die meisten am Hang. Dann ist der Lauf-Faktor zu hoch.'}
+ else if(H&&g<=0){w.hidden=false;w.textContent='Für Höhenmeter braucht es eine Steigung über 0 %.'}
  else if(g>0.25){w.hidden=false;w.textContent='Über 25 %: Beide Formeln sind hier kaum belegt, eher als grobe Schätzung lesen.'}
  else w.hidden=true;
  const Cn=C(g),vms=v/3.6,net=Cn*kg*d*1000/4184,extra=(F.p-1)*d*1000;
@@ -264,8 +271,15 @@ function calc(){
  ];
  $('mx').innerHTML=M.map(([k,a,b,c,hi])=>`<div class="m${hi?' hi':''}">${ico(k)}<span>${a}</span><strong>${b}</strong><em>${c}</em></div>`).join('');
  const gs=[0,2,4,6,8,10,12,15,20];if(!gs.includes(Math.round(g*1000)/10))gs.push(Math.round(g*1000)/10);gs.sort((a,b)=>a-b);
- $('tH').textContent='Gleiches Tempo ('+f1(v)+' km/h), andere Steigung';
- $('tab').tBodies[0].innerHTML=gs.map(p=>{const i=p/100,ff=factors(i,road),cur=Math.abs(i-g)<1e-9;return`<tr${cur?' class="cur"':''}><td>${f1(p)} %</td><td>× ${f2(ff.p)}</td><td>${pace(v*ff.p)}</td><td>${f1(v*ff.p)}</td><td>${f0(v*1000*Math.sin(Math.atan(i)))}</td><td>${pace(v*ff.s)}</td><td>${p?'−'+f0(impact(v,i,v*ff.p)*100)+' %':'–'}</td></tr>`}).join('');
+ if(H){
+  $('tH').textContent=f0(hT)+' Hm bei gleichem Aufwand (flach '+pace(veq)+' min/km)';
+  $('tabH').innerHTML='<tr><th>Steigung</th><th>Bandtempo</th><th>Distanz</th><th>Dauer</th><th>Flach-Distanz</th><th>Aufprall</th></tr>';
+  $('tab').tBodies[0].innerHTML=gs.filter(p=>p>0).map(p=>{const i=p/100,ff=factors(i,road),vb=veq/ff.p,dd=hT/1000/Math.sin(Math.atan(i)),cur=Math.abs(i-g)<1e-9;return`<tr${cur?' class="cur"':''}><td>${f1(p)} %</td><td>${f1(vb)} km/h</td><td>${f2(dd)} km</td><td>${hms(vb>0?dd/vb*60:0)}</td><td>${f2(dd*ff.p)} km</td><td>−${f0(impact(vb,i,veq)*100)} %</td></tr>`}).join('');
+ }else{
+  $('tH').textContent='Gleiches Tempo ('+f1(v)+' km/h), andere Steigung';
+  $('tabH').innerHTML='<tr><th>Steigung</th><th>Faktor</th><th>Flach-Pace</th><th>Flach km/h</th><th>Hm/h</th><th>Minetti-Pace</th><th>Aufprall</th></tr>';
+  $('tab').tBodies[0].innerHTML=gs.map(p=>{const i=p/100,ff=factors(i,road),cur=Math.abs(i-g)<1e-9;return`<tr${cur?' class="cur"':''}><td>${f1(p)} %</td><td>× ${f2(ff.p)}</td><td>${pace(v*ff.p)}</td><td>${f1(v*ff.p)}</td><td>${f0(v*1000*Math.sin(Math.atan(i)))}</td><td>${pace(v*ff.s)}</td><td>${p?'−'+f0(impact(v,i,v*ff.p)*100)+' %':'–'}</td></tr>`}).join('');
+ }
  draw();
 }
 const svg=$('svg'),fig=$('fig');
@@ -295,10 +309,10 @@ function draw(){
  svg.innerHTML=o;
 }
 const ro=new ResizeObserver(draw);ro.observe(fig);
-function setMode(m){mode=m;$('mT').setAttribute('aria-pressed',m==='t');$('mD').setAttribute('aria-pressed',m==='d');$('tBox').hidden=m!=='t';$('dBox').hidden=m!=='d';calc()}
-$('mT').onclick=()=>setMode('t');$('mD').onclick=()=>setMode('d');
+function setMode(m){mode=m;[['t','mT','tBox'],['d','mD','dBox'],['h','mH','hBox']].forEach(([k,bt,bx])=>{$(bt).setAttribute('aria-pressed',m===k);$(bx).hidden=m!==k});calc()}
+$('mT').onclick=()=>setMode('t');$('mD').onclick=()=>setMode('d');$('mH').onclick=()=>setMode('h');
 $('f').addEventListener('input',calc);$('f').addEventListener('submit',e=>e.preventDefault());
-document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const[g,v,m,val]=b.dataset.p.split(',');$('g').value=g;$('v').value=v;if(m==='t')$('t').value=val;else $('d').value=val;setMode(m)});
+document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const[g,v,m,val]=b.dataset.p.split(',');$('g').value=g;$('v').value=v;$({t:'t',d:'d',h:'h'}[m]).value=val;setMode(m)});
 calc();
 }
 </script>
