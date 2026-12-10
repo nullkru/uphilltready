@@ -97,8 +97,8 @@ a{color:var(--blue)}
 <div class="top">
 <form class="panel" id="f" autocomplete="off">
  <div class="row">
-  <div><label for="g">Steigung <span class="unit">%</span></label><input id="g" type="number" inputmode="decimal" step="0.5" min="0" max="40" value="9"></div>
-  <div><label for="v">Tempo <span class="unit">km/h</span></label><input id="v" type="number" inputmode="decimal" step="0.1" min="3" max="25" value="9"></div>
+  <div><label for="g">Steigung <span class="unit">%</span></label><input id="g" type="number" inputmode="decimal" step="0.5" min="0" max="40" value="8.5"></div>
+  <div><label for="v">Tempo <span class="unit">km/h</span></label><input id="v" type="number" inputmode="decimal" step="0.1" min="3" max="25" value="10"></div>
  </div>
  <div class="seg" role="group" aria-label="Eingabe">
   <button type="button" id="mT" aria-pressed="true">Dauer</button>
@@ -113,6 +113,7 @@ a{color:var(--blue)}
  </div>
  <label>Beispiele</label>
  <div class="presets">
+  <button type="button" data-p="8.5,10,t,20">Standard · 4:20 flach</button>
   <button type="button" data-p="9,9,t,20">9 % · 9 km/h · 20 min</button>
   <button type="button" data-p="9,9,d,3">9 % · 3 km</button>
   <button type="button" data-p="15,6.5,t,30">15 % · 6.5 km/h · 30 min</button>
@@ -281,6 +282,7 @@ function calc(){
   $('tab').tBodies[0].innerHTML=gs.map(p=>{const i=p/100,ff=factors(i,road),cur=Math.abs(i-g)<1e-9;return`<tr${cur?' class="cur"':''}><td>${f1(p)} %</td><td>× ${f2(ff.p)}</td><td>${pace(v*ff.p)}</td><td>${f1(v*ff.p)}</td><td>${f0(v*1000*Math.sin(Math.atan(i)))}</td><td>${pace(v*ff.s)}</td><td>${p?'−'+f0(impact(v,i,v*ff.p)*100)+' %':'–'}</td></tr>`}).join('');
  }
  draw();
+ save();
 }
 const svg=$('svg'),fig=$('fig');
 function draw(){
@@ -313,6 +315,9 @@ function setMode(m){mode=m;[['t','mT','tBox'],['d','mD','dBox'],['h','mH','hBox'
 $('mT').onclick=()=>setMode('t');$('mD').onclick=()=>setMode('d');$('mH').onclick=()=>setMode('h');
 $('f').addEventListener('input',calc);$('f').addEventListener('submit',e=>e.preventDefault());
 document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const[g,v,m,val]=b.dataset.p.split(',');$('g').value=g;$('v').value=v;$({t:'t',d:'d',h:'h'}[m]).value=val;setMode(m)});
+const KEY='uphill-flat-pace-v1',IDS=['g','v','t','d','h','kg'];
+function save(){try{const o={mode,road:$('road').checked};IDS.forEach(k=>o[k]=$(k).value);localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}}
+try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o){IDS.forEach(k=>{if(o[k]!=null)$(k).value=o[k]});$('road').checked=!!o.road;if(['t','d','h'].includes(o.mode)){setMode(o.mode)}}}catch(e){}
 calc();
 }
 </script>
