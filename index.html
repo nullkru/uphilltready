@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="de">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Uphill → Flat Pace Converter</title>
-<meta name="description" content="Rechnet Laufband-Steigungsläufe in flaches Tempo, Höhenmeter und Aufprall-Belastung um.">
+<meta name="description" content="Converts treadmill incline runs into flat pace, climb and impact load. Deutsch / English, metric / imperial.">
 <meta name="theme-color" content="#0d0f10">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -86,6 +86,9 @@ tr.cur td{color:var(--red);font-weight:700}
 .f{font:14px/1.5 ui-monospace,Menlo,monospace;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;overflow-x:auto}
 .src li{margin-bottom:6px}
 a{color:var(--blue)}
+.foot{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center;border-top:1px solid var(--line);padding-top:18px}
+.foot .seg{margin:0;display:inline-flex}.foot .seg button{flex:none;padding:8px 14px}
+.foot span{font-size:14px;color:var(--mute);margin-right:8px}
 @media(max-width:860px){.top,.two{grid-template-columns:minmax(0,1fr)}.read{order:-1}}
 @media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.fig{height:280px}}
 </style>
@@ -94,109 +97,84 @@ a{color:var(--blue)}
 
 <section class="band"><div class="wrap">
 <h1>Uphill → Flat Pace Converter</h1>
-<p class="sub">Steigung, Tempo und Dauer, Distanz oder Ziel-Höhenmeter eingeben. Der Rechner zeigt, welchem Tempo auf flacher Strecke dein Aufwand entspricht, nach der ACSM-Laufgleichung, mit Minetti et al. (2002) als Vergleich.</p>
+<p class="sub" data-t="sub"></p>
 
 <div class="top">
 <form class="panel" id="f" autocomplete="off">
  <div class="row">
-  <div><label for="g">Steigung <span class="unit">%</span></label><input id="g" type="number" inputmode="decimal" step="0.5" min="0" max="40" value="8.5"></div>
-  <div><label for="v">Tempo <span class="unit">km/h</span></label><input id="v" type="number" inputmode="decimal" step="0.1" min="3" max="25" value="10"></div>
+  <div><label for="g"><span data-t="grade"></span> <span class="unit">%</span></label><input id="g" type="number" inputmode="decimal" step="0.5" min="0" max="40" value="8.5"></div>
+  <div><label for="v"><span data-t="speed"></span> <span class="unit" data-u="spd"></span></label><input id="v" type="number" inputmode="decimal" step="0.1" min="2" max="25" value="10"></div>
  </div>
- <div class="seg" role="group" aria-label="Eingabe">
-  <button type="button" id="mT" aria-pressed="true">Dauer</button>
-  <button type="button" id="mD" aria-pressed="false">Distanz</button>
-  <button type="button" id="mH" aria-pressed="false">Höhenmeter</button>
+ <div class="seg" role="group" id="modeSeg">
+  <button type="button" id="mT" aria-pressed="true" data-t="mT"></button>
+  <button type="button" id="mD" aria-pressed="false" data-t="mD"></button>
+  <button type="button" id="mH" aria-pressed="false" data-t="mH"></button>
  </div>
  <div class="row">
-  <div id="tBox"><label for="t">Dauer <span class="unit">min oder mm:ss</span></label><input id="t" type="text" inputmode="decimal" value="20"></div>
-  <div id="hBox" hidden><label for="h">Ziel <span class="unit">Höhenmeter</span></label><input id="h" type="number" inputmode="numeric" step="50" min="0" value="500"></div>
-  <div id="dBox" hidden><label for="d">Distanz <span class="unit">km (Band)</span></label><input id="d" type="number" inputmode="decimal" step="0.1" min="0" value="3"></div>
-  <div><label for="kg">Gewicht <span class="unit">kg, für kcal</span></label><input id="kg" type="number" inputmode="decimal" step="0.5" min="30" max="150" value="70"></div>
+  <div id="tBox"><label for="t"><span data-t="mT"></span> <span class="unit" data-t="durU"></span></label><input id="t" type="text" inputmode="decimal" value="20"></div>
+  <div id="hBox" hidden><label for="h"><span data-t="goal"></span> <span class="unit" data-u="elevL"></span></label><input id="h" type="number" inputmode="numeric" step="50" min="0" value="500"></div>
+  <div id="dBox" hidden><label for="d"><span data-t="mD"></span> <span class="unit" data-u="distBelt"></span></label><input id="d" type="number" inputmode="decimal" step="0.1" min="0" value="3"></div>
+  <div><label for="kg"><span data-t="weight"></span> <span class="unit" data-u="wtL"></span></label><input id="kg" type="number" inputmode="decimal" step="0.5" min="30" max="350" value="70"></div>
  </div>
- <label>Beispiele</label>
- <div class="presets">
-  <button type="button" data-p="8.5,10,t,20">Standard · 4:20 flach</button>
-  <button type="button" data-p="9,9,t,20">9 % · 9 km/h · 20 min</button>
-  <button type="button" data-p="9,9,d,3">9 % · 3 km</button>
-  <button type="button" data-p="15,6.5,t,30">15 % · 6.5 km/h · 30 min</button>
-  <button type="button" data-p="5,11,t,10">5 % · 11 km/h · 10 min</button>
-  <button type="button" data-p="12,7.5,h,500">500 Hm · 12 % · 7.5 km/h</button>
- </div>
- <label class="chk"><input type="checkbox" id="road"><span>Mit Strasse vergleichen: Laufband 1 % = Strasse flach (Luftwiderstand, Jones &amp; Doust 1996)</span></label>
+ <label data-t="examples"></label>
+ <div class="presets" id="presets"></div>
+ <label class="chk"><input type="checkbox" id="road"><span data-t="road"></span></label>
 </form>
 
 <div class="read" aria-live="polite">
- <div class="big"><b id="rPace">–</b><span id="rPaceU">min/km flach</span></div>
+ <div class="big"><b id="rPace">–</b><span id="rPaceU"></span></div>
  <div class="kp">
-  <div><span id="kl1">Höhenmeter</span><strong id="rHm">–</strong></div>
-  <div>Flach-Distanz<strong id="rFd">–</strong></div>
-  <div>Flach-Tempo<strong id="rFv">–</strong></div>
-  <div><span id="kl4">Aufwand-Faktor</span><strong id="rFx">–</strong></div>
+  <div><span id="kl1"></span><strong id="rHm">–</strong></div>
+  <div><span data-t="kFd"></span><strong id="rFd">–</strong></div>
+  <div><span data-t="kFv"></span><strong id="rFv">–</strong></div>
+  <div><span id="kl4"></span><strong id="rFx">–</strong></div>
  </div>
- <div class="imp"><div class="impbar"><i id="rImpBar"></i></div><p><b id="rImp">–</b> <span id="rImpT">weniger Aufprall-Belastung als flach auf der Strasse im gleichen Aufwand</span></p></div>
+ <div class="imp"><div class="impbar"><i id="rImpBar"></i></div><p><b id="rImp">–</b> <span id="rImpT"></span></p></div>
  <p class="warn" id="warn" hidden></p>
 </div>
 </div>
 
-<div class="fig" id="fig" role="img" aria-label="Flach-äquivalentes Tempo nach Steigung bei deinem Bandtempo"><svg id="svg"></svg></div>
+<div class="fig" id="fig" role="img"><svg id="svg"></svg></div>
 </div></section>
 
 <section class="band" style="padding-top:0"><div class="wrap">
-<h2>Alle Kennzahlen</h2>
+<h2 data-t="allM"></h2>
 <div class="grid" id="mx"></div>
 </div></section>
 
 <section class="band" style="padding-top:0"><div class="wrap">
-<div class="th"><h2 id="tH">Gleiches Tempo, andere Steigung</h2><label class="chk"><input type="checkbox" id="fine"><span>0.5 %-Schritte</span></label></div>
-<div class="scroll"><table id="tab"><thead id="tabH"><tr><th>Steigung</th><th>Faktor</th><th>Flach-Pace</th><th>Flach km/h</th><th>Hm/h</th><th>Minetti-Pace</th><th>Aufprall</th></tr></thead><tbody></tbody></table></div>
+<div class="th"><h2 id="tH"></h2><label class="chk"><input type="checkbox" id="fine"><span data-t="fine"></span></label></div>
+<div class="scroll"><table id="tab"><thead id="tabH"></thead><tbody></tbody></table></div>
 </div></section>
 
 <section class="band" style="padding-top:0"><div class="wrap two">
-<div>
-<h2>Die Formel</h2>
-<p><b>Flach-Pace (ACSM):</b> VO₂ = 3.5 + 0.2·v + 0.9·v·i. Der Zusatzaufwand pro Prozent Steigung ist linear, also Faktor = 1 + 4.5·i und v_flach = v_Band × Faktor. In der Praxis liegt sie näher am gefühlten Aufwand als Minetti.</p>
-<p><b>Vergleich und Energie (Minetti):</b> Minetti et al. haben die Energiekosten des Laufens pro Kilogramm und Meter auf dem Laufband von −45 % bis +45 % gemessen. Die Kosten pro Meter sind beim Laufen praktisch tempounabhängig, deshalb lässt sich der Aufwand direkt in ein flaches Tempo umrechnen.</p>
-<div class="f">C(i) = 155.4i⁵ − 30.4i⁴ − 43.3i³ + 46.3i² + 19.5i + 3.6<br>[J·kg⁻¹·m⁻¹, i = Steigung als Dezimalzahl]<br><br>Faktor_ACSM = 1 + 4.5·i<br>Faktor_Minetti = C(i) / C(0)<br>v_flach = v_Band × Faktor<br>d_flach = d_Band × Faktor<br>Hm = d_Band × sin(atan i)<br>kcal (netto) = C(i) × kg × d / 4184</div>
-
-<p>Aufprall: Belastungsrate (vertical loading rate) nach Lemire et al. (2022), gemessen bei 8–14 km/h und −20 bis +20 %, v in km/h, s in %:</p>
-<div class="f">VLR = 24.69·v + 16.15·s − 2.704·v·s + 73.21<br>Weniger Aufprall = 1 − VLR(v_Band, s) / VLR(v_flach, 0)</div>
-</div>
-<div>
-<h2>Grenzen</h2>
-<ul>
-<li>Minetti misst Stoffwechsel-Kosten, nicht Herzfrequenz oder Laktat. Strava hat 2017 auf ein HF-basiertes Modell umgestellt, das bergauf weniger Kredit gibt; der Rechner nutzt deshalb ACSM als Hauptwert. Über etwa 15 % ist ACSM schlechter belegt, dort lohnt der Blick auf beide Kurven.</li>
-<li>Unter etwa 7.5 km/h gehen die meisten am Hang. Gehen hat eine eigene Kostenkurve, dann ist der Lauf-Faktor zu hoch.</li>
-<li>Gleicher Energieaufwand heisst nicht gleiche Belastung für den Körper. Was sich verschiebt, steht unten.</li>
-<li>Laufband-Anzeigen sind oft ungenau kalibriert, vor allem die Steigung.</li>
-</ul>
-</div>
+<div><h2 data-t="formulaH"></h2><div data-t="formula"></div></div>
+<div><h2 data-t="limitsH"></h2><div data-t="limits"></div></div>
 </div></section>
 
 <section class="band" style="padding-top:0"><div class="wrap">
-<h2>Wohin die Belastung wandert</h2>
-<p class="sub" style="margin-bottom:12px">Bergauf ersetzt Steigung Tempo. Das senkt den Aufprall, verlagert die Arbeit aber auf andere Strukturen. Was für wen günstig ist, hängt von der eigenen Vorgeschichte ab.</p>
-<div class="load">
- <div><b class="dn">↓ Aufprall</b>Die Belastungsrate beim Aufsetzen sinkt bei gleichem Sauerstoffverbrauch deutlich (Lemire 2022). Ab etwa 15 % verschwindet der Aufprall-Peak fast ganz (Gottschall &amp; Kram 2005).</div>
- <div><b class="dn">↓ Bremskräfte</b>Weniger Abbremsen pro Schritt, dafür bis zu drei Viertel mehr Abstosskraft nach vorne.</div>
- <div><b class="up">↑ Hüfte und Gesäss</b>Die Hüftstrecker liefern fast die gesamte Zusatzarbeit bergauf (Roberts &amp; Belliveau 2005).</div>
- <div><b class="up">↑ Wade und Achillessehne</b>Mehr Vorfuss-Aufsatz und stärker gebeugtes Sprunggelenk: Die Wade arbeitet in gedehnter Position. Wer hier empfindlich ist, steigert Steigung und Umfang langsam.</div>
- <div><b class="up">↓ Elastische Rückgabe</b>Sehnen speichern bergauf weniger Energie, die Muskeln leisten mehr selbst. Ermüdung kommt eher muskulär als vom Aufprall.</div>
- <div><b>Bergab: das Gegenteil</b>Gleich steil bergab erhöht den Aufprall stark. Der Rechner gilt nur für Steigungen ab 0 %.</div>
-</div>
+<h2 data-t="loadH"></h2>
+<p class="sub" style="margin-bottom:12px" data-t="loadIntro"></p>
+<div class="load" data-t="load"></div>
 </div></section>
 
 <section class="band" style="padding-top:0"><div class="wrap">
-<h2>Quellen</h2>
+<h2 data-t="srcH"></h2>
 <ol class="src">
 <li>Minetti AE et al. (2002) Energy cost of walking and running at extreme uphill and downhill slopes. <a href="https://pubmed.ncbi.nlm.nih.gov/12183501/">J Appl Physiol 93:1039–1046</a></li>
 <li>Minetti &amp; Pavei (2018) Update and extension of the equivalent slope. <a href="https://cob.silverchair.com/jeb/article/221/15/jeb182303/19414/Update-and-extension-of-the-equivalent-slope-of">J Exp Biol</a></li>
 <li>Jones &amp; Doust (1996) A 1% treadmill grade most accurately reflects the energetic cost of outdoor running. <a href="https://www.pubmed.ncbi.nlm.nih.gov/8887211">J Sports Sci 14:321–327</a></li>
-<li>Lemire M et al. (2022) Correspondence between values of vertical loading rate and oxygen consumption during inclined running. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9448842/">Sports Med Open 8:114</a> (Aufprall-Formel)</li>
+<li>Lemire M et al. (2022) Correspondence between values of vertical loading rate and oxygen consumption during inclined running. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9448842/">Sports Med Open 8:114</a> <span data-t="srcImp"></span></li>
 <li>Gottschall &amp; Kram (2005) Ground reaction forces during downhill and uphill running. <a href="https://pubmed.ncbi.nlm.nih.gov/15652542/">J Biomech</a></li>
 <li>Roberts &amp; Belliveau (2005) Sources of mechanical power for uphill running in humans. <a href="https://journals.biologists.com/jeb/article/208/10/1963/15333/Sources-of-mechanical-power-for-uphill-running-in">J Exp Biol</a></li>
 <li>Vernillo G et al. (2017) Biomechanics and physiology of uphill and downhill running. <a href="https://static1.squarespace.com/static/55b7ffebe4b0568a75e3316b/t/5b35147a03ce64b0207284f9/1530205310614/Biomechanics+and+Physiology+of+Uphill+and+Downhill+Running.pdf">Sports Med</a></li>
 <li>Strava Engineering (2017) An improved GAP model. <a href="https://medium.com/strava-engineering/an-improved-gap-model-8b07ae8886c3">medium.com</a></li>
 </ol>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap foot">
+ <div><span>Sprache · Language</span><div class="seg" role="group" aria-label="Language"><button type="button" id="lDE">Deutsch</button><button type="button" id="lEN">English</button></div></div>
+ <div><span data-t="unitsL"></span><div class="seg" role="group"><button type="button" id="uM">km · m · kg</button><button type="button" id="uI">mi · ft · lb</button></div></div>
 </div></section>
 
 <script>
@@ -222,67 +200,193 @@ const IC={
  impact:'<path d="M4 20h16"/><path d="M8 16c2-6 6-6 8 0"/><path d="M12 4v5M7 6l2 3M17 6l-2 3"/>'
 };
 const ico=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
-let mode='t';
+
+/* units: all maths is metric; these only convert what is shown and typed */
+const UN={
+ m:{spd:'km/h',k:1,pace:'min/km',dist:'km',kd:1,elev:'m',ke:1,wt:'kg',kw:1,vstep:0.1,hstep:50,wstep:0.5},
+ i:{spd:'mph',k:0.621371,pace:'min/mi',dist:'mi',kd:0.621371,elev:'ft',ke:3.28084,wt:'lb',kw:2.20462,vstep:0.1,hstep:100,wstep:1}
+};
+const T={
+de:{
+ sub:'Steigung, Tempo und Dauer, Distanz oder Ziel-Höhe eingeben. Der Rechner zeigt, welchem Tempo auf flacher Strecke dein Aufwand entspricht, nach der ACSM-Laufgleichung, mit Minetti et al. (2002) als Vergleich.',
+ grade:'Steigung',speed:'Tempo',mT:'Dauer',mD:'Distanz',mH:u=>u==='m'?'Höhenmeter':'Aufstieg',durU:'min oder mm:ss',goal:'Ziel',
+ elevL:u=>u==='m'?'Höhenmeter':'Fuss (ft)',distBelt:u=>UN[u].dist+' (Band)',weight:'Gewicht',wtL:u=>UN[u].wt+', für kcal',examples:'Beispiele',
+ std:p=>'Standard · '+p+' flach',
+ road:'Mit Strasse vergleichen: Laufband 1 % = Strasse flach (Luftwiderstand, Jones &amp; Doust 1996)',
+ paceU:u=>UN[u].pace+' flach',kHm:u=>u==='m'?'Höhenmeter':'Aufstieg',kDist:'Banddistanz',kFd:'Flach-Distanz',kFv:'Flach-Tempo',kFx:'Aufwand-Faktor',
+ impT:(p,ok)=>'weniger Aufprall-Belastung als flach bei '+p+(ok?'':' (ausserhalb Messbereich, grob)'),
+ wWalk:s=>'Unter '+s+' gehen die meisten am Hang. Dann ist der Lauf-Faktor zu hoch.',wZero:'Für ein Höhenziel braucht es eine Steigung über 0 %.',wSteep:'Über 25 %: Beide Formeln sind hier kaum belegt, eher als grobe Schätzung lesen.',
+ mImp:'Weniger Aufprall',mImpD:(a,b,ok)=>'Belastungsrate '+a+' statt '+b+' N/s/kg'+(ok?'':', extrapoliert'),
+ mHm:u=>u==='m'?'Höhenmeter':'Aufstieg',mHmD:'sin(atan i) × Banddistanz',mDist:'Banddistanz',mDistD:x=>'horizontal '+x,mDur:'Dauer',mDurD:x=>'Band-Pace '+x,
+ mFpA:'Flach-Pace (ACSM)',mFpM:'Flach-Pace (Minetti)',mFpMD:(a,b)=>a+', Faktor × '+b+', etwas schneller',mFd:'Flach-Distanz',mFdD:x=>'Minetti: '+x,
+ mVam:'VAM',mVamD:'vertikale Geschwindigkeit',m100:u=>u==='m'?'100 Hm entsprechen':'100 ft Aufstieg entsprechen',m100V:x=>x+' flach',m100D:x=>'Zusatzaufwand, ACSM; Minetti '+x,
+ mPow:'Stoffwechsel-Leistung (Minetti)',mPowD:x=>'flach 0 %: '+x,mKcal:'Energie netto (Minetti)',mKcalD:x=>'ohne Grundumsatz, bei '+x,
+ mLift:'Hubleistung',mLiftD:'reine Arbeit gegen die Schwerkraft',mVo2:'Netto-VO₂ (≈)',mVo2D:'≈ 20.9 J pro ml O₂',
+ allM:'Alle Kennzahlen',fine:'0.5 %-Schritte',
+ tSame:x=>'Gleiches Tempo ('+x+'), andere Steigung',tGoal:(h,p)=>h+' bei gleichem Aufwand (flach '+p+')',
+ thSame:u=>['Steigung','Faktor','Flach-Pace','Flach '+UN[u].spd,(u==='m'?'Hm':'ft')+'/h','Minetti-Pace','Aufprall'],
+ thGoal:['Steigung','Bandtempo','Distanz','Dauer','Flach-Distanz','Aufprall'],
+ chart:(u,v)=>'Flach-Tempo in '+UN[u].spd+' bei '+v+' auf dem Band',figA:'Flach-äquivalentes Tempo nach Steigung bei deinem Bandtempo',modeA:'Eingabe',
+ formulaH:'Die Formel',limitsH:'Grenzen',loadH:'Wohin die Belastung wandert',srcH:'Quellen',srcImp:'(Aufprall-Formel)',unitsL:'Einheiten',
+ formula:`<p><b>Flach-Pace (ACSM):</b> VO₂ = 3.5 + 0.2·v + 0.9·v·i. Der Zusatzaufwand pro Prozent Steigung ist linear, also Faktor = 1 + 4.5·i und v_flach = v_Band × Faktor. In der Praxis liegt sie näher am gefühlten Aufwand als Minetti.</p>
+<p><b>Vergleich und Energie (Minetti):</b> Minetti et al. haben die Energiekosten des Laufens pro Kilogramm und Meter auf dem Laufband von −45 % bis +45 % gemessen. Die Kosten pro Meter sind beim Laufen praktisch tempounabhängig, deshalb lässt sich der Aufwand direkt in ein flaches Tempo umrechnen.</p>
+<div class="f">C(i) = 155.4i⁵ − 30.4i⁴ − 43.3i³ + 46.3i² + 19.5i + 3.6<br>[J·kg⁻¹·m⁻¹, i = Steigung als Dezimalzahl]<br><br>Faktor_ACSM = 1 + 4.5·i<br>Faktor_Minetti = C(i) / C(0)<br>v_flach = v_Band × Faktor<br>d_flach = d_Band × Faktor<br>Höhe = d_Band × sin(atan i)<br>kcal (netto) = C(i) × kg × d / 4184</div>
+<p>Aufprall: Belastungsrate (vertical loading rate) nach Lemire et al. (2022), gemessen bei 8–14 km/h (5–8.7 mph) und −20 bis +20 %, v in km/h, s in %:</p>
+<div class="f">VLR = 24.69·v + 16.15·s − 2.704·v·s + 73.21<br>Weniger Aufprall = 1 − VLR(v_Band, s) / VLR(v_flach, 0)</div>
+<p>Intern rechnet alles metrisch. Meilen, Fuss und Pfund werden nur umgerechnet angezeigt (1 mi = 1.609 km, 1 ft = 0.3048 m, 1 lb = 0.4536 kg).</p>`,
+ limits:`<ul>
+<li>Minetti misst Stoffwechsel-Kosten, nicht Herzfrequenz oder Laktat. Strava hat 2017 auf ein HF-basiertes Modell umgestellt, das bergauf weniger Kredit gibt; der Rechner nutzt deshalb ACSM als Hauptwert. Über etwa 15 % ist ACSM schlechter belegt, dort lohnt der Blick auf beide Kurven.</li>
+<li>Unter etwa 7.5 km/h (4.7 mph) gehen die meisten am Hang. Gehen hat eine eigene Kostenkurve, dann ist der Lauf-Faktor zu hoch.</li>
+<li>Gleicher Energieaufwand heisst nicht gleiche Belastung für den Körper. Was sich verschiebt, steht unten.</li>
+<li>Laufband-Anzeigen sind oft ungenau kalibriert, vor allem die Steigung.</li></ul>`,
+ loadIntro:'Bergauf ersetzt Steigung Tempo. Das senkt den Aufprall, verlagert die Arbeit aber auf andere Strukturen. Was für wen günstig ist, hängt von der eigenen Vorgeschichte ab.',
+ load:`<div><b class="dn">↓ Aufprall</b>Die Belastungsrate beim Aufsetzen sinkt bei gleichem Sauerstoffverbrauch deutlich (Lemire 2022). Ab etwa 15 % verschwindet der Aufprall-Peak fast ganz (Gottschall &amp; Kram 2005).</div>
+<div><b class="dn">↓ Bremskräfte</b>Weniger Abbremsen pro Schritt, dafür bis zu drei Viertel mehr Abstosskraft nach vorne.</div>
+<div><b class="up">↑ Hüfte und Gesäss</b>Die Hüftstrecker liefern fast die gesamte Zusatzarbeit bergauf (Roberts &amp; Belliveau 2005).</div>
+<div><b class="up">↑ Wade und Achillessehne</b>Mehr Vorfuss-Aufsatz und stärker gebeugtes Sprunggelenk: Die Wade arbeitet in gedehnter Position. Wer hier empfindlich ist, steigert Steigung und Umfang langsam.</div>
+<div><b class="up">↓ Elastische Rückgabe</b>Sehnen speichern bergauf weniger Energie, die Muskeln leisten mehr selbst. Ermüdung kommt eher muskulär als vom Aufprall.</div>
+<div><b>Bergab: das Gegenteil</b>Gleich steil bergab erhöht den Aufprall stark. Der Rechner gilt nur für Steigungen ab 0 %.</div>`
+},
+en:{
+ sub:'Enter incline, speed and a duration, distance or climb goal. The calculator shows which flat-ground pace your effort equals, using the ACSM running equation, with Minetti et al. (2002) as a comparison.',
+ grade:'Incline',speed:'Speed',mT:'Duration',mD:'Distance',mH:'Climb',durU:'min or mm:ss',goal:'Goal',
+ elevL:u=>u==='m'?'metres gain':'feet gain',distBelt:u=>UN[u].dist+' (belt)',weight:'Weight',wtL:u=>UN[u].wt+', for kcal',examples:'Examples',
+ std:p=>'Default · '+p+' flat',
+ road:'Compare with the road: treadmill 1% = flat road (air resistance, Jones &amp; Doust 1996)',
+ paceU:u=>UN[u].pace+' flat',kHm:'Elevation gain',kDist:'Belt distance',kFd:'Flat distance',kFv:'Flat speed',kFx:'Effort factor',
+ impT:(p,ok)=>'less impact loading than running flat at '+p+(ok?'':' (outside the measured range, rough)'),
+ wWalk:s=>'Below '+s+' most people walk on an incline. Then the running factor is too high.',wZero:'A climb goal needs an incline above 0%.',wSteep:'Above 25%: both formulas have little data here, read it as a rough estimate.',
+ mImp:'Less impact',mImpD:(a,b,ok)=>'Loading rate '+a+' instead of '+b+' N/s/kg'+(ok?'':', extrapolated'),
+ mHm:'Elevation gain',mHmD:'sin(atan i) × belt distance',mDist:'Belt distance',mDistD:x=>'horizontal '+x,mDur:'Duration',mDurD:x=>'Belt pace '+x,
+ mFpA:'Flat pace (ACSM)',mFpM:'Flat pace (Minetti)',mFpMD:(a,b)=>a+', factor × '+b+', a bit faster',mFd:'Flat distance',mFdD:x=>'Minetti: '+x,
+ mVam:'VAM',mVamD:'vertical speed',m100:u=>u==='m'?'100 m of climb equals':'100 ft of climb equals',m100V:x=>x+' flat',m100D:x=>'extra effort, ACSM; Minetti '+x,
+ mPow:'Metabolic power (Minetti)',mPowD:x=>'flat 0%: '+x,mKcal:'Net energy (Minetti)',mKcalD:x=>'excl. resting metabolism, at '+x,
+ mLift:'Lifting power',mLiftD:'pure work against gravity',mVo2:'Net VO₂ (≈)',mVo2D:'≈ 20.9 J per ml O₂',
+ allM:'All metrics',fine:'0.5% steps',
+ tSame:x=>'Same speed ('+x+'), different incline',tGoal:(h,p)=>h+' climb at equal effort (flat '+p+')',
+ thSame:u=>['Incline','Factor','Flat pace','Flat '+UN[u].spd,UN[u].elev+'/h','Minetti pace','Impact'],
+ thGoal:['Incline','Belt speed','Distance','Duration','Flat distance','Impact'],
+ chart:(u,v)=>'Flat speed in '+UN[u].spd+' at '+v+' on the belt',figA:'Flat-equivalent speed by incline at your belt speed',modeA:'Input',
+ formulaH:'The formula',limitsH:'Limits',loadH:'Where the load goes',srcH:'Sources',srcImp:'(impact formula)',unitsL:'Units',
+ formula:`<p><b>Flat pace (ACSM):</b> VO₂ = 3.5 + 0.2·v + 0.9·v·i. The extra cost per percent of incline is linear, so factor = 1 + 4.5·i and v_flat = v_belt × factor. In practice it sits closer to perceived effort than Minetti.</p>
+<p><b>Comparison and energy (Minetti):</b> Minetti et al. measured the energy cost of running per kilogram and metre on a treadmill from −45% to +45%. Running cost per metre is practically independent of speed, so the effort converts directly into a flat-ground pace.</p>
+<div class="f">C(i) = 155.4i⁵ − 30.4i⁴ − 43.3i³ + 46.3i² + 19.5i + 3.6<br>[J·kg⁻¹·m⁻¹, i = incline as a decimal]<br><br>factor_ACSM = 1 + 4.5·i<br>factor_Minetti = C(i) / C(0)<br>v_flat = v_belt × factor<br>d_flat = d_belt × factor<br>gain = d_belt × sin(atan i)<br>kcal (net) = C(i) × kg × d / 4184</div>
+<p>Impact: vertical loading rate after Lemire et al. (2022), measured at 8–14 km/h (5–8.7 mph) and −20 to +20%, v in km/h, s in %:</p>
+<div class="f">VLR = 24.69·v + 16.15·s − 2.704·v·s + 73.21<br>less impact = 1 − VLR(v_belt, s) / VLR(v_flat, 0)</div>
+<p>All maths runs in metric units. Miles, feet and pounds are only converted for display (1 mi = 1.609 km, 1 ft = 0.3048 m, 1 lb = 0.4536 kg).</p>`,
+ limits:`<ul>
+<li>Minetti measures metabolic cost, not heart rate or lactate. Strava switched to a heart-rate-based model in 2017 that gives less credit uphill, which is why ACSM is the main value here. Above about 15% ACSM is less well supported, so check both curves.</li>
+<li>Below about 7.5 km/h (4.7 mph) most people walk on an incline. Walking has its own cost curve, so the running factor is too high.</li>
+<li>Equal energy cost does not mean equal load on the body. What shifts is shown below.</li>
+<li>Treadmill displays are often poorly calibrated, especially the incline.</li></ul>`,
+ loadIntro:'Uphill, incline replaces speed. That lowers impact but shifts the work to other structures. What suits whom depends on their own history.',
+ load:`<div><b class="dn">↓ Impact</b>The loading rate at foot strike drops clearly at equal oxygen uptake (Lemire 2022). From about 15% the impact peak almost disappears (Gottschall &amp; Kram 2005).</div>
+<div><b class="dn">↓ Braking forces</b>Less braking per step, but up to three quarters more push-off force forward.</div>
+<div><b class="up">↑ Hips and glutes</b>The hip extensors supply almost all of the extra work uphill (Roberts &amp; Belliveau 2005).</div>
+<div><b class="up">↑ Calf and Achilles</b>More forefoot landing and a more flexed ankle: the calf works in a stretched position. If you are sensitive here, build incline and volume slowly.</div>
+<div><b class="up">↓ Elastic return</b>Tendons store less energy uphill, so the muscles do more of the work. Fatigue comes from the muscles rather than from impact.</div>
+<div><b>Downhill: the opposite</b>An equally steep descent sharply increases impact. This calculator covers inclines from 0% upwards.</div>`
+}};
+
+let lang,units,mode='t';
+const tr=(k,...a)=>{const x=T[lang][k];return typeof x==='function'?x(...a):x};
+const LOC=()=>lang==='de'?'de-CH':'en-US';
 const num=x=>{const n=parseFloat(String(x).replace(',','.'));return isFinite(n)?n:0};
 const minutes=s=>{s=String(s).trim();if(s.includes(':')){const[a,b]=s.split(':');return num(a)+num(b)/60}return num(s)};
-const pace=kmh=>{if(!(kmh>0))return'–';let s=Math.round(3600/kmh);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const f1=x=>x.toLocaleString(LOC(),{maximumFractionDigits:1,minimumFractionDigits:1});
+const f2=x=>x.toLocaleString(LOC(),{maximumFractionDigits:2,minimumFractionDigits:2});
+const f0=x=>Math.round(x).toLocaleString(LOC());
+const U=()=>UN[units];
+/* display helpers, input is always metric */
+const paceN=kmh=>{if(!(kmh>0))return'–';const s=Math.round(3600/(kmh*U().k));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const paceS=kmh=>paceN(kmh)+' '+U().pace;
+const spd=kmh=>f1(kmh*U().k)+' '+U().spd;
+const dist=km=>f2(km*U().kd)+' '+U().dist;
+const elev=m=>f0(m*U().ke)+' '+U().elev;
+const wt=kg=>f1(kg*U().kw)+' '+U().wt;
 const hms=min=>{const s=Math.round(min*60),h=Math.floor(s/3600),m=Math.floor(s%3600/60),r=s%60;return(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(r).padStart(2,'0')};
-const f1=x=>x.toLocaleString('de-CH',{maximumFractionDigits:1,minimumFractionDigits:1});
-const f2=x=>x.toLocaleString('de-CH',{maximumFractionDigits:2,minimumFractionDigits:2});
-const f0=x=>Math.round(x).toLocaleString('de-CH');
 function factors(i,road){const r=road?0.01:0;return{p:A(i)/A(r),s:C(i)/C(r)}}
+/* presets in metric: grade, km/h, mode, value (min | km | m) */
+const PRE=[[8.5,10,'t',20,1],[9,9,'t',20],[9,9,'d',3],[15,6.5,'t',30],[5,11,'t',10],[12,7.5,'h',500]];
+function rnd(x,st){return Math.round(x/st)*st}
+function presetVals(p){const[g,v,m,val]=p,u=U();return{g,v:+(v*u.k).toFixed(1),m,val:m==='t'?val:m==='d'?+(val*u.kd).toFixed(2):rnd(val*u.ke,units==='m'?50:100)}}
+function renderPresets(){
+ $('presets').innerHTML=PRE.map((p,k)=>{const q=presetVals(p);let lab;
+  if(p[4])lab=tr('std',paceS(p[1]*A(p[0]/100)));
+  else if(q.m==='h')lab=f0(q.val)+' '+U().elev+' · '+q.g+' % · '+f1(q.v)+' '+U().spd;
+  else if(q.m==='d')lab=q.g+' % · '+f2(q.val)+' '+U().dist;
+  else lab=q.g+' % · '+f1(q.v)+' '+U().spd+' · '+q.val+' min';
+  return`<button type="button" data-k="${k}">${lab}</button>`}).join('');
+}
+$('presets').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(!b)return;const q=presetVals(PRE[+b.dataset.k]);$('g').value=q.g;$('v').value=q.v;$(q.m).value=q.val;setMode(q.m)});
+
+function applyText(){
+ document.documentElement.lang=lang;
+ document.querySelectorAll('[data-t]').forEach(el=>{el.innerHTML=tr(el.dataset.t,units)});
+ document.querySelectorAll('[data-u]').forEach(el=>{el.innerHTML=tr(el.dataset.u,units)});
+ document.querySelector('[data-u="spd"]').textContent=U().spd;
+ $('modeSeg').setAttribute('aria-label',tr('modeA'));$('fig').setAttribute('aria-label',tr('figA'));
+ $('v').step=U().vstep;$('h').step=U().hstep;$('kg').step=U().wstep;
+ $('lDE').setAttribute('aria-pressed',lang==='de');$('lEN').setAttribute('aria-pressed',lang==='en');
+ $('uM').setAttribute('aria-pressed',units==='m');$('uI').setAttribute('aria-pressed',units==='i');
+ renderPresets();
+}
+
 let S={};
 function calc(){
- const g=Math.max(0,Math.min(40,num($('g').value)))/100,v=num($('v').value),kg=num($('kg').value)||70,road=$('road').checked;
+ const u=U();
+ const g=Math.max(0,Math.min(40,num($('g').value)))/100,v=num($('v').value)/u.k,kg=(num($('kg').value)/u.kw)||70,road=$('road').checked;
  let t,d;
- const hT=num($('h').value);
- if(mode==='t'){t=minutes($('t').value);d=v*t/60}else if(mode==='h'){d=g>0?hT/1000/Math.sin(Math.atan(g)):0;t=v>0?d/v*60:0}else{d=num($('d').value);t=v>0?d/v*60:0}
+ const hT=num($('h').value)/u.ke;
+ if(mode==='t'){t=minutes($('t').value);d=v*t/60}else if(mode==='h'){d=g>0?hT/1000/Math.sin(Math.atan(g)):0;t=v>0?d/v*60:0}else{d=num($('d').value)/u.kd;t=v>0?d/v*60:0}
  const F=factors(g,road),ang=Math.atan(g);
  const hm=d*1000*Math.sin(ang),hor=d*Math.cos(ang);
- S={g,v,t,d,kg,road,F,hm,hor};
- $('rPace').textContent=pace(v*F.p);
+ S={g,v,F};
  const H=mode==='h';
- $('kl1').textContent=H?'Banddistanz':'Höhenmeter';$('kl4').textContent=H?'Dauer':'Aufwand-Faktor';
- $('rHm').textContent=H?f2(d)+' km':f0(hm)+' m';
- $('rFd').textContent=f2(d*F.p)+' km';
- $('rFv').textContent=f1(v*F.p)+' km/h';
+ $('rPace').textContent=paceN(v*F.p);$('rPaceU').textContent=tr('paceU',units);
+ $('kl1').textContent=H?tr('kDist'):tr('kHm',units);$('kl4').textContent=H?tr('mDur'):tr('kFx');
+ $('rHm').textContent=H?dist(d):elev(hm);
+ $('rFd').textContent=dist(d*F.p);
+ $('rFv').textContent=spd(v*F.p);
  $('rFx').textContent=H?hms(t):'× '+f2(F.p);
  const w=$('warn');
- if(v>0&&v<7.5){w.hidden=false;w.textContent='Unter 7.5 km/h gehen die meisten am Hang. Dann ist der Lauf-Faktor zu hoch.'}
- else if(H&&g<=0){w.hidden=false;w.textContent='Für Höhenmeter braucht es eine Steigung über 0 %.'}
- else if(g>0.25){w.hidden=false;w.textContent='Über 25 %: Beide Formeln sind hier kaum belegt, eher als grobe Schätzung lesen.'}
+ if(v>0&&v<7.5){w.hidden=false;w.textContent=tr('wWalk',spd(7.5))}
+ else if(H&&g<=0){w.hidden=false;w.textContent=tr('wZero')}
+ else if(g>0.25){w.hidden=false;w.textContent=tr('wSteep')}
  else w.hidden=true;
  const Cn=C(g),vms=v/3.6,net=Cn*kg*d*1000/4184,extra=(F.p-1)*d*1000;
  const veq=v*F.p,imp=impact(v,g,veq),ok=inRange(v,g,veq);
  $('rImp').textContent=(ok?'':'≈ ')+'−'+f0(imp*100)+' %';
  $('rImpBar').style.width=(imp*100).toFixed(1)+'%';
- $('rImpT').textContent='weniger Aufprall-Belastung als flach bei '+pace(veq)+' min/km'+(ok?'':' (ausserhalb Messbereich, grob)');
+ $('rImpT').textContent=tr('impT',paceS(veq),ok);
+ const per100=x=>hm>0?x/hm*100:0;
  const M=[
-  ['impact','Weniger Aufprall',(ok?'':'≈ ')+'−'+f0(imp*100)+' %','Belastungsrate '+f0(VLR(v,g*100))+' statt '+f0(VLR(veq,0))+' N/s/kg'+(ok?'':', extrapoliert'),1],
-  ['hm','Höhenmeter',f0(hm)+' m','sin(atan i) × Banddistanz'],
-  ['ruler','Banddistanz',f2(d)+' km','horizontal '+f2(hor)+' km'],
-  ['clock','Dauer',hms(t),'Band-Pace '+pace(v)+' min/km'],
-  ['gauge','Flach-Pace (ACSM)',pace(veq)+' min/km',f1(veq)+' km/h'],
-  ['gauge','Flach-Pace (Minetti)',pace(v*F.s)+' min/km',f1(v*F.s)+' km/h, Faktor × '+f2(F.s)+', etwas schneller'],
-  ['flat','Flach-Distanz',f2(d*F.p)+' km','Minetti: '+f2(d*F.s)+' km'],
-  ['up','VAM',f0(t>0?hm/t*60:0)+' Hm/h','vertikale Geschwindigkeit'],
-  ['scale','100 Hm entsprechen',f0(hm>0?extra/hm*100:0)+' m flach','Zusatzaufwand, ACSM; Minetti '+f0(hm>0?(F.s-1)*d*1000/hm*100:0)+' m'],
-  ['bolt','Stoffwechsel-Leistung (Minetti)',f1(Cn*vms)+' W/kg','flach 0 %: '+f1(C(0)*vms)+' W/kg'],
-  ['flame','Energie netto (Minetti)',f0(net)+' kcal','ohne Grundumsatz, bei '+f1(kg)+' kg'],
-  ['lift','Hubleistung',f2(9.81*vms*Math.sin(ang))+' W/kg','reine Arbeit gegen die Schwerkraft'],
-  ['o2','Netto-VO₂ (≈)',f1(Cn*vms*60/20.9)+' ml/kg/min','≈ 20.9 J pro ml O₂']
+  ['impact',tr('mImp'),(ok?'':'≈ ')+'−'+f0(imp*100)+' %',tr('mImpD',f0(VLR(v,g*100)),f0(VLR(veq,0)),ok),1],
+  ['hm',tr('mHm',units),elev(hm),tr('mHmD')],
+  ['ruler',tr('mDist'),dist(d),tr('mDistD',dist(hor))],
+  ['clock',tr('mDur'),hms(t),tr('mDurD',paceS(v))],
+  ['gauge',tr('mFpA'),paceS(veq),spd(veq)],
+  ['gauge',tr('mFpM'),paceS(v*F.s),tr('mFpMD',spd(v*F.s),f2(F.s))],
+  ['flat',tr('mFd'),dist(d*F.p),tr('mFdD',dist(d*F.s))],
+  ['up',tr('mVam'),elev(t>0?hm/t*60:0)+'/h',tr('mVamD')],
+  ['scale',tr('m100',units),tr('m100V',elev(per100(extra))),tr('m100D',elev(per100((F.s-1)*d*1000)))],
+  ['bolt',tr('mPow'),f1(Cn*vms)+' W/kg',tr('mPowD',f1(C(0)*vms)+' W/kg')],
+  ['flame',tr('mKcal'),f0(net)+' kcal',tr('mKcalD',wt(kg))],
+  ['lift',tr('mLift'),f2(9.81*vms*Math.sin(ang))+' W/kg',tr('mLiftD')],
+  ['o2',tr('mVo2'),f1(Cn*vms*60/20.9)+' ml/kg/min',tr('mVo2D')]
  ];
  $('mx').innerHTML=M.map(([k,a,b,c,hi])=>`<div class="m${hi?' hi':''}">${ico(k)}<span>${a}</span><strong>${b}</strong><em>${c}</em></div>`).join('');
  const fine=$('fine').checked,gmx=Math.max(20,Math.ceil(g*100));
  const gs=fine?Array.from({length:gmx*2+1},(_,k)=>k/2):[0,2,4,6,8,10,12,14,16,18,20];if(!gs.includes(Math.round(g*1000)/10))gs.push(Math.round(g*1000)/10);gs.sort((a,b)=>a-b);
+ const head=a=>'<tr>'+a.map(x=>`<th>${x}</th>`).join('')+'</tr>';
  if(H){
-  $('tH').textContent=f0(hT)+' Hm bei gleichem Aufwand (flach '+pace(veq)+' min/km)';
-  $('tabH').innerHTML='<tr><th>Steigung</th><th>Bandtempo</th><th>Distanz</th><th>Dauer</th><th>Flach-Distanz</th><th>Aufprall</th></tr>';
-  $('tab').tBodies[0].innerHTML=gs.filter(p=>p>0).map(p=>{const i=p/100,ff=factors(i,road),vb=veq/ff.p,dd=hT/1000/Math.sin(Math.atan(i)),cur=Math.abs(i-g)<1e-9;return`<tr${cur?' class="cur"':''}><td>${f1(p)} %</td><td>${f1(vb)} km/h</td><td>${f2(dd)} km</td><td>${hms(vb>0?dd/vb*60:0)}</td><td>${f2(dd*ff.p)} km</td><td>−${f0(impact(vb,i,veq)*100)} %</td></tr>`}).join('');
+  $('tH').textContent=tr('tGoal',elev(hT),paceS(veq));
+  $('tabH').innerHTML=head(tr('thGoal'));
+  $('tab').tBodies[0].innerHTML=gs.filter(p=>p>0).map(p=>{const i=p/100,ff=factors(i,road),vb=veq/ff.p,dd=hT/1000/Math.sin(Math.atan(i)),cur=Math.abs(i-g)<1e-9;return`<tr${cur?' class="cur"':''}><td>${f1(p)} %</td><td>${spd(vb)}</td><td>${dist(dd)}</td><td>${hms(vb>0?dd/vb*60:0)}</td><td>${dist(dd*ff.p)}</td><td>−${f0(impact(vb,i,veq)*100)} %</td></tr>`}).join('');
  }else{
-  $('tH').textContent='Gleiches Tempo ('+f1(v)+' km/h), andere Steigung';
-  $('tabH').innerHTML='<tr><th>Steigung</th><th>Faktor</th><th>Flach-Pace</th><th>Flach km/h</th><th>Hm/h</th><th>Minetti-Pace</th><th>Aufprall</th></tr>';
-  $('tab').tBodies[0].innerHTML=gs.map(p=>{const i=p/100,ff=factors(i,road),cur=Math.abs(i-g)<1e-9;return`<tr${cur?' class="cur"':''}><td>${f1(p)} %</td><td>× ${f2(ff.p)}</td><td>${pace(v*ff.p)}</td><td>${f1(v*ff.p)}</td><td>${f0(v*1000*Math.sin(Math.atan(i)))}</td><td>${pace(v*ff.s)}</td><td>${p?'−'+f0(impact(v,i,v*ff.p)*100)+' %':'–'}</td></tr>`}).join('');
+  $('tH').textContent=tr('tSame',spd(v));
+  $('tabH').innerHTML=head(tr('thSame',units));
+  $('tab').tBodies[0].innerHTML=gs.map(p=>{const i=p/100,ff=factors(i,road),cur=Math.abs(i-g)<1e-9;return`<tr${cur?' class="cur"':''}><td>${f1(p)} %</td><td>× ${f2(ff.p)}</td><td>${paceN(v*ff.p)}</td><td>${f1(v*ff.p*U().k)}</td><td>${f0(v*1000*Math.sin(Math.atan(i))*U().ke)}</td><td>${paceN(v*ff.s)}</td><td>${p?'−'+f0(impact(v,i,v*ff.p)*100)+' %':'–'}</td></tr>`}).join('');
  }
  draw();
  save();
@@ -290,26 +394,27 @@ function calc(){
 const svg=$('svg'),fig=$('fig');
 function draw(){
  const W=fig.clientWidth,H=fig.clientHeight;if(!W||!S.v)return;
- const L=W<520?44:56,R=W<520?16:90,T=34,B=40,pw=W-L-R,ph=H-T-B;
+ const k=U().k;
+ const L=W<520?44:56,R=W<520?16:90,T0=34,B=40,pw=W-L-R,ph=H-T0-B;
  const gmax=Math.max(20,Math.ceil(S.g*100/5)*5);
- const ys=[];for(let p=0;p<=gmax;p+=0.5){const ff=factors(p/100,S.road);ys.push([p,S.v*ff.p,S.v*ff.s])}
- const ymax=Math.ceil(Math.max(...ys.map(r=>Math.max(r[1],r[2])))/2)*2,ymin=Math.floor(Math.min(S.v,...ys.map(r=>Math.min(r[1],r[2])))/2)*2;
- const x=p=>L+p/gmax*pw,y=k=>T+ph-(k-ymin)/(ymax-ymin)*ph;
- const path=j=>ys.map((r,k)=>(k?'L':'M')+x(r[0]).toFixed(1)+' '+y(r[j]).toFixed(1)).join('');
+ const ys=[];for(let p=0;p<=gmax;p+=0.5){const ff=factors(p/100,$('road').checked);ys.push([p,S.v*ff.p*k,S.v*ff.s*k])}
+ const ymax=Math.ceil(Math.max(...ys.map(r=>Math.max(r[1],r[2])))/2)*2,ymin=Math.floor(Math.min(S.v*k,...ys.map(r=>Math.min(r[1],r[2])))/2)*2;
+ const x=p=>L+p/gmax*pw,y=q=>T0+ph-(q-ymin)/(ymax-ymin)*ph;
+ const path=j=>ys.map((r,n)=>(n?'L':'M')+x(r[0]).toFixed(1)+' '+y(r[j]).toFixed(1)).join('');
  let o='';
  const step=(ymax-ymin)>12?4:2;
- for(let k=ymin;k<=ymax;k+=step)o+=`<line x1="${L}" x2="${L+pw}" y1="${y(k)}" y2="${y(k)}" stroke="var(--line)" stroke-width="1"/><text x="${L-8}" y="${y(k)+4}" text-anchor="end">${k}</text>`;
+ for(let q=ymin;q<=ymax;q+=step)o+=`<line x1="${L}" x2="${L+pw}" y1="${y(q)}" y2="${y(q)}" stroke="var(--line)" stroke-width="1"/><text x="${L-8}" y="${y(q)+4}" text-anchor="end">${q}</text>`;
  const xs=W<520?10:5;for(let p=0;p<=gmax;p+=xs)o+=`<text x="${x(p)}" y="${H-14}" text-anchor="middle">${p} %</text>`;
- o+=`<text x="${L}" y="18" style="font-weight:600;fill:var(--ink)">Flach-Tempo in km/h bei ${f1(S.v)} km/h auf dem Band</text>`;
+ o+=`<text x="${L}" y="18" style="font-weight:600;fill:var(--ink)">${tr('chart',units,spd(S.v))}</text>`;
  o+=`<path d="${path(2)}" fill="none" stroke="var(--blue)" stroke-width="2" stroke-dasharray="6 5"/>`;
  o+=`<path d="${path(1)}" fill="none" stroke="var(--red)" stroke-width="3.5" stroke-linejoin="round"/>`;
  const last=ys[ys.length-1];
  if(W>=520){o+=`<text x="${x(gmax)+8}" y="${y(last[1])+4}" style="fill:var(--red);font-weight:600">ACSM</text><text x="${x(gmax)+8}" y="${y(last[2])+4}" style="fill:var(--blue);font-weight:600">Minetti</text>`}
- else{o+=`<text x="${L+8}" y="${T+14}" style="fill:var(--red);font-weight:600">— ACSM</text><text x="${L+8}" y="${T+32}" style="fill:var(--blue);font-weight:600">- - Minetti</text>`}
- const cx=x(S.g*100),cy=y(S.v*S.F.p),ay=y(S.v*S.F.s);
- o+=`<line x1="${cx}" x2="${cx}" y1="${T}" y2="${T+ph}" stroke="var(--ink)" stroke-width="1" stroke-dasharray="2 3"/>`;
+ else{o+=`<text x="${L+8}" y="${T0+14}" style="fill:var(--red);font-weight:600">— ACSM</text><text x="${L+8}" y="${T0+32}" style="fill:var(--blue);font-weight:600">- - Minetti</text>`}
+ const cx=x(S.g*100),cy=y(S.v*S.F.p*k),ay=y(S.v*S.F.s*k);
+ o+=`<line x1="${cx}" x2="${cx}" y1="${T0}" y2="${T0+ph}" stroke="var(--ink)" stroke-width="1" stroke-dasharray="2 3"/>`;
  o+=`<circle cx="${cx}" cy="${ay}" r="5" fill="var(--card)" stroke="var(--blue)" stroke-width="2"/><circle cx="${cx}" cy="${cy}" r="7" fill="var(--red)" stroke="var(--card)" stroke-width="2"/>`;
- const lab=`${f1(S.g*100)} % → ${pace(S.v*S.F.p)} min/km`,lx=cx>W*0.6?cx-12:cx+12;
+ const lab=`${f1(S.g*100)} % → ${paceS(S.v*S.F.p)}`,lx=cx>W*0.6?cx-12:cx+12;
  o+=`<text x="${lx}" y="${cy-12}" text-anchor="${cx>W*0.6?'end':'start'}" style="fill:var(--ink);font-weight:600">${lab}</text>`;
  svg.innerHTML=o;
 }
@@ -317,11 +422,34 @@ const ro=new ResizeObserver(draw);ro.observe(fig);
 function setMode(m){mode=m;[['t','mT','tBox'],['d','mD','dBox'],['h','mH','hBox']].forEach(([k,bt,bx])=>{$(bt).setAttribute('aria-pressed',m===k);$(bx).hidden=m!==k});calc()}
 $('mT').onclick=()=>setMode('t');$('mD').onclick=()=>setMode('d');$('mH').onclick=()=>setMode('h');
 $('f').addEventListener('input',calc);$('fine').addEventListener('change',calc);$('f').addEventListener('submit',e=>e.preventDefault());
-document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const[g,v,m,val]=b.dataset.p.split(',');$('g').value=g;$('v').value=v;$({t:'t',d:'d',h:'h'}[m]).value=val;setMode(m)});
+function setLang(l){lang=l;applyText();calc()}
+function setUnits(nu){
+ if(nu===units)return;
+ const a=UN[units],b=UN[nu];
+ const conv=(id,ka,kb,dp)=>{const el=$(id);if(el.value!=='')el.value=+(num(el.value)/ka*kb).toFixed(dp)};
+ conv('v',a.k,b.k,1);conv('d',a.kd,b.kd,2);conv('kg',a.kw,b.kw,1);
+ const hv=num($('h').value)/a.ke*b.ke;$('h').value=rnd(hv,nu==='m'?10:10);
+ units=nu;applyText();calc();
+}
+$('lDE').onclick=()=>setLang('de');$('lEN').onclick=()=>setLang('en');
+$('uM').onclick=()=>setUnits('m');$('uI').onclick=()=>setUnits('i');
+
 const KEY='uphill-flat-pace-v1',IDS=['g','v','t','d','h','kg'];
-function save(){try{const o={mode,road:$('road').checked,fine:$('fine').checked};IDS.forEach(k=>o[k]=$(k).value);localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}}
-try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o){IDS.forEach(k=>{if(o[k]!=null)$(k).value=o[k]});$('road').checked=!!o.road;$('fine').checked=!!o.fine;if(['t','d','h'].includes(o.mode)){setMode(o.mode)}}}catch(e){}
-calc();
+function save(){try{const o={mode,lang,units,road:$('road').checked,fine:$('fine').checked};IDS.forEach(k=>o[k]=$(k).value);localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}}
+/* first visit: language and units from the browser */
+const nav=(navigator.languages&&navigator.languages[0])||navigator.language||'en';
+lang=/^de\b/i.test(nav)?'de':'en';
+units=/^en-(US|LR|MM)\b/i.test(nav)?'i':'m';
+let o=null;try{o=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
+if(o){
+ if(o.lang==='de'||o.lang==='en')lang=o.lang;
+ units=(o.units==='m'||o.units==='i')?o.units:'m';
+ IDS.forEach(k=>{if(o[k]!=null)$(k).value=o[k]});$('road').checked=!!o.road;$('fine').checked=!!o.fine;
+ if(['t','d','h'].includes(o.mode))mode=o.mode;
+}else if(units==='i'){
+ const q=presetVals(PRE[0]);$('v').value=q.v;$('d').value=+(3*UN.i.kd).toFixed(2);$('h').value=1500;$('kg').value=155;
+}
+applyText();setMode(mode);
 }
 </script>
 
