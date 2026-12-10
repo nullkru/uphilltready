@@ -7,9 +7,9 @@ Auf dem Smartphone öffnen und «Zum Home-Bildschirm» (iPhone) bzw. «App insta
 
 ## Formeln
 
-- **Aufwand:** Energiekosten des Laufens nach Minetti et al. (2002)
+- **Flach-Pace:** ACSM-Laufgleichung, Faktor = 1 + 4.5·i
+- **Vergleich und Energie:** Energiekosten nach Minetti et al. (2002)
   `C(i) = 155.4i⁵ − 30.4i⁴ − 43.3i³ + 46.3i² + 19.5i + 3.6` (J·kg⁻¹·m⁻¹), Faktor = C(i)/C(0)
-- **Vergleich:** ACSM, Faktor = 1 + 4.5·i
 - **Aufprall:** Vertical Loading Rate nach Lemire et al. (2022)
   `VLR = 24.69·v + 16.15·s − 2.704·v·s + 73.21` (v in km/h, s in %)
 - **Strasse vs. Laufband:** optional 1 % Laufband = flach draussen (Jones & Doust 1996)
