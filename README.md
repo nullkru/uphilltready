@@ -31,6 +31,6 @@ Schätzwerte für Trainingszwecke, keine medizinische Beratung.
 
 Converts treadmill incline runs into a flat-ground equivalent: flat pace, flat distance, elevation gain, VAM, energy, and how much less impact loading you get than running flat on the road at the same effort. Start from a duration, a distance or a climb goal.
 
-The page follows your browser language (German or English) and switches to miles, feet and pounds for US browsers. Both can be changed at the bottom of the page. Formulas and sources are listed above; all maths runs in metric units internally.
+The page follows your browser language (German or English) and switches to miles, feet and pounds for US browsers. Units can be switched right above the inputs, the language at the bottom of the page. Formulas and sources are listed above; all maths runs in metric units internally.
 
 Estimates for training purposes, not medical advice.

@@ -86,6 +86,9 @@ tr.cur td{color:var(--red);font-weight:700}
 .f{font:14px/1.5 ui-monospace,Menlo,monospace;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;overflow-x:auto}
 .src li{margin-bottom:6px}
 a{color:var(--blue)}
+.useg{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;margin-bottom:14px}
+.useg>span{font-size:14px;font-weight:600}
+.useg .seg{margin:0;display:inline-flex}.useg .seg button{flex:none;padding:7px 12px;min-height:36px;font-size:13px}
 .foot{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center;border-top:1px solid var(--line);padding-top:18px}
 .foot .seg{margin:0;display:inline-flex}.foot .seg button{flex:none;padding:8px 14px}
 .foot span{font-size:14px;color:var(--mute);margin-right:8px}
@@ -101,6 +104,7 @@ a{color:var(--blue)}
 
 <div class="top">
 <form class="panel" id="f" autocomplete="off">
+ <div class="useg"><span data-t="unitsL"></span><div class="seg" role="group" id="unitSeg"><button type="button" id="uM">km/h · km · m</button><button type="button" id="uI">mph · mi · ft</button></div></div>
  <div class="row">
   <div><label for="g"><span data-t="grade"></span> <span class="unit">%</span></label><input id="g" type="number" inputmode="decimal" step="0.5" min="0" max="40" value="8.5"></div>
   <div><label for="v"><span data-t="speed"></span> <span class="unit" data-u="spd"></span></label><input id="v" type="number" inputmode="decimal" step="0.1" min="2" max="25" value="10"></div>
@@ -174,7 +178,6 @@ a{color:var(--blue)}
 
 <section class="band" style="padding-top:0"><div class="wrap foot">
  <div><span>Sprache · Language</span><div class="seg" role="group" aria-label="Language"><button type="button" id="lDE">Deutsch</button><button type="button" id="lEN">English</button></div></div>
- <div><span data-t="unitsL"></span><div class="seg" role="group"><button type="button" id="uM">km · m · kg</button><button type="button" id="uI">mi · ft · lb</button></div></div>
 </div></section>
 
 <script>
@@ -325,7 +328,7 @@ function applyText(){
  document.querySelectorAll('[data-t]').forEach(el=>{el.innerHTML=tr(el.dataset.t,units)});
  document.querySelectorAll('[data-u]').forEach(el=>{el.innerHTML=tr(el.dataset.u,units)});
  document.querySelector('[data-u="spd"]').textContent=U().spd;
- $('modeSeg').setAttribute('aria-label',tr('modeA'));$('fig').setAttribute('aria-label',tr('figA'));
+ $('modeSeg').setAttribute('aria-label',tr('modeA'));$('unitSeg').setAttribute('aria-label',tr('unitsL'));$('fig').setAttribute('aria-label',tr('figA'));
  $('v').step=U().vstep;$('h').step=U().hstep;$('kg').step=U().wstep;
  $('lDE').setAttribute('aria-pressed',lang==='de');$('lEN').setAttribute('aria-pressed',lang==='en');
  $('uM').setAttribute('aria-pressed',units==='m');$('uI').setAttribute('aria-pressed',units==='i');
