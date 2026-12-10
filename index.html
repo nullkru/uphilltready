@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Uphill → Flat Pace Converter</title>
+<meta name="description" content="Rechnet Laufband-Steigungsläufe in flaches Tempo, Höhenmeter und Aufprall-Belastung um.">
+<meta name="theme-color" content="#0d0f10">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Flat Pace">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>:root{padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday tool, precise like a lab console
+   IDEA a treadmill console: incline + speed in, flat-equivalent readout out
+   PICTURE large chart: flat-equivalent speed vs incline at your speed, Minetti vs ACSM, your point marked
+   COLOUR steel panel, black ink, white, alarm red accent; night graphite
+   TYPE Inter Tight 600 display + Inter text
+   LAYOUT laptop: inputs left, big readout right, chart full width below; phone: title, readout, inputs, chart */
+:root{color-scheme:light dark;--bg:light-dark(#eef1f3,#141719);--panel:light-dark(#d5dbe0,#22272b);--card:light-dark(#fff,#1b1f22);--ink:light-dark(#0d0f10,#eef1f3);--mute:light-dark(#4f5961,#9aa5ad);--line:light-dark(#b9c2c9,#343b41);--red:light-dark(#d81f14,#ff4a3d);--blue:light-dark(#2b5d86,#7fb2dc)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(22px,3.5vw,48px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font:600 clamp(32px,4.4vw,48px)/1.05 "Inter Tight",Inter,sans-serif;letter-spacing:-.02em;margin:0 0 6px}
+h2{font:600 24px/1.2 "Inter Tight",Inter,sans-serif;letter-spacing:-.01em;margin:0 0 12px}
+.sub{color:var(--mute);margin:0 0 22px;max-width:70ch}
+.top{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:18px}
+.panel{background:var(--panel);border-radius:14px;padding:18px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-bottom:12px}
+label{display:block;font-size:14px;font-weight:600;margin-bottom:4px}
+input[type=number],input[type=text]{width:100%;font:600 20px/1.2 Inter,sans-serif;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+input:focus-visible,button:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.unit{font-size:13px;color:var(--mute);font-weight:500}
+.seg{display:flex;gap:4px;background:var(--card);border-radius:10px;padding:4px;margin-bottom:12px}
+.seg button{flex:1;font:600 14px Inter,sans-serif;border:0;border-radius:7px;padding:9px;background:none;color:var(--ink);cursor:pointer;min-height:40px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.presets button{font:500 13px Inter,sans-serif;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:20px;padding:7px 11px;cursor:pointer}
+.presets button:hover{border-color:var(--ink)}
+.chk{display:flex;gap:8px;align-items:flex-start;font-size:14px;margin-top:10px}
+.chk input{width:18px;height:18px;margin-top:2px;accent-color:var(--red)}
+.read{background:#0d0f10;color:#eef1f3;border-radius:14px;padding:20px 22px;display:grid;grid-template-rows:auto auto 1fr;gap:12px}
+.big{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 16px}
+.big b{font:700 clamp(56px,8vw,88px)/1 "Inter Tight",sans-serif;letter-spacing:-.03em;color:#ff4a3d;font-variant-numeric:tabular-nums}
+.big span{font-size:17px;color:#b8c2c9}
+.kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:10px 18px;border-top:1px solid #343b41;padding-top:12px}
+.kp div{font-size:13px;color:#9aa5ad}.kp strong{display:block;font:600 26px/1.15 "Inter Tight",sans-serif;color:#fff;white-space:nowrap}
+.warn{font-size:13px;color:#ffd0cc;margin:0}
+.imp{border-top:1px solid #343b41;padding-top:12px}
+.imp p{margin:8px 0 0;font-size:14px;color:#b8c2c9}.imp b{font:700 26px/1 "Inter Tight",sans-serif;color:#7fe0a8;white-space:nowrap}
+.impbar{height:10px;background:#343b41;border-radius:5px;overflow:hidden;position:relative}
+.impbar i{position:absolute;left:0;top:0;bottom:0;background:#7fe0a8;border-radius:5px;transition:width .3s}
+@media(prefers-reduced-motion:reduce){.impbar i{transition:none}}
+.m{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:12px}
+.m svg{grid-row:span 3;width:36px;height:36px;padding:7px;border-radius:10px;background:var(--panel);stroke:var(--ink);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.m.hi svg{background:#7fe0a8;stroke:#0d0f10}
+.load{display:grid;grid-template-columns:repeat(auto-fit,minmax(14em,1fr));gap:12px;margin-top:6px}
+.load div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.load b{display:block;font:600 17px/1.3 "Inter Tight",sans-serif;margin-bottom:4px}
+.load .up{color:var(--red)}.load .dn{color:light-dark(#1d7a47,#7fe0a8)}
+.fig{position:relative;height:340px;background:var(--card);border-radius:14px;margin-top:18px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:13px Inter,sans-serif;fill:var(--mute);paint-order:stroke;stroke:var(--card);stroke-width:4px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:12px}
+.m{background:var(--card);border-radius:12px;padding:14px 16px;border:1px solid var(--line)}
+.m strong{display:block;font:600 24px/1.2 "Inter Tight",sans-serif;white-space:nowrap}
+.m span{font-size:14px;color:var(--mute)}
+.m em{font-style:normal;font-size:13px;color:var(--mute);display:block;margin-top:4px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:8px 10px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-size:13px;color:var(--mute);font-weight:600}
+tr.cur td{color:var(--red);font-weight:700}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+.f{font:14px/1.5 ui-monospace,Menlo,monospace;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;overflow-x:auto}
+.src li{margin-bottom:6px}
+a{color:var(--blue)}
+@media(max-width:860px){.top,.two{grid-template-columns:minmax(0,1fr)}.read{order:-1}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.fig{height:280px}}
+</style>
+</head>
+<body>
+
+<section class="band"><div class="wrap">
+<h1>Uphill → Flat Pace Converter</h1>
+<p class="sub">Steigung, Tempo und Dauer oder Distanz eingeben. Der Rechner zeigt, welchem Tempo auf flacher Strecke dein Aufwand entspricht, nach der Energiekosten-Gleichung von Minetti et al. (2002), mit ACSM als Vergleich.</p>
+
+<div class="top">
+<form class="panel" id="f" autocomplete="off">
+ <div class="row">
+  <div><label for="g">Steigung <span class="unit">%</span></label><input id="g" type="number" inputmode="decimal" step="0.5" min="0" max="40" value="9"></div>
+  <div><label for="v">Tempo <span class="unit">km/h</span></label><input id="v" type="number" inputmode="decimal" step="0.1" min="3" max="25" value="9"></div>
+ </div>
+ <div class="seg" role="group" aria-label="Eingabe">
+  <button type="button" id="mT" aria-pressed="true">Dauer</button>
+  <button type="button" id="mD" aria-pressed="false">Distanz</button>
+ </div>
+ <div class="row">
+  <div id="tBox"><label for="t">Dauer <span class="unit">min oder mm:ss</span></label><input id="t" type="text" inputmode="decimal" value="20"></div>
+  <div id="dBox" hidden><label for="d">Distanz <span class="unit">km (Band)</span></label><input id="d" type="number" inputmode="decimal" step="0.1" min="0" value="3"></div>
+  <div><label for="kg">Gewicht <span class="unit">kg, für kcal</span></label><input id="kg" type="number" inputmode="decimal" step="0.5" min="30" max="150" value="70"></div>
+ </div>
+ <label>Beispiele</label>
+ <div class="presets">
+  <button type="button" data-p="9,9,t,20">9 % · 9 km/h · 20 min</button>
+  <button type="button" data-p="9,9,d,3">9 % · 3 km</button>
+  <button type="button" data-p="15,6.5,t,30">15 % · 6.5 km/h · 30 min</button>
+  <button type="button" data-p="5,11,t,10">5 % · 11 km/h · 10 min</button>
+ </div>
+ <label class="chk"><input type="checkbox" id="road"><span>Mit Strasse vergleichen: Laufband 1 % = Strasse flach (Luftwiderstand, Jones &amp; Doust 1996)</span></label>
+</form>
+
+<div class="read" aria-live="polite">
+ <div class="big"><b id="rPace">–</b><span id="rPaceU">min/km flach</span></div>
+ <div class="kp">
+  <div>Höhenmeter<strong id="rHm">–</strong></div>
+  <div>Flach-Distanz<strong id="rFd">–</strong></div>
+  <div>Flach-Tempo<strong id="rFv">–</strong></div>
+  <div>Aufwand-Faktor<strong id="rFx">–</strong></div>
+ </div>
+ <div class="imp"><div class="impbar"><i id="rImpBar"></i></div><p><b id="rImp">–</b> <span id="rImpT">weniger Aufprall-Belastung als flach auf der Strasse im gleichen Aufwand</span></p></div>
+ <p class="warn" id="warn" hidden></p>
+</div>
+</div>
+
+<div class="fig" id="fig" role="img" aria-label="Flach-äquivalentes Tempo nach Steigung bei deinem Bandtempo"><svg id="svg"></svg></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+<h2>Alle Kennzahlen</h2>
+<div class="grid" id="mx"></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+<h2 id="tH">Gleiches Tempo, andere Steigung</h2>
+<div class="scroll"><table id="tab"><thead><tr><th>Steigung</th><th>Faktor</th><th>Flach-Pace</th><th>Flach km/h</th><th>Hm/h</th><th>ACSM-Pace</th><th>Aufprall</th></tr></thead><tbody></tbody></table></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap two">
+<div>
+<h2>Die Formel</h2>
+<p>Minetti et al. haben die Energiekosten des Laufens pro Kilogramm und Meter auf dem Laufband von −45 % bis +45 % gemessen. Die Kosten pro Meter sind beim Laufen praktisch tempounabhängig, deshalb lässt sich der Aufwand direkt in ein flaches Tempo umrechnen.</p>
+<div class="f">C(i) = 155.4i⁵ − 30.4i⁴ − 43.3i³ + 46.3i² + 19.5i + 3.6<br>[J·kg⁻¹·m⁻¹, i = Steigung als Dezimalzahl]<br><br>Faktor = C(i) / C(0)<br>v_flach = v_Band × Faktor<br>d_flach = d_Band × Faktor<br>Hm = d_Band × sin(atan i)<br>kcal (netto) = C(i) × kg × d / 4184</div>
+<p>ACSM zum Vergleich: VO₂ = 3.5 + 0.2·v + 0.9·v·i, also Faktor = 1 + 4.5·i. Sie ist linear und gibt an der Steigung weniger Kredit als Minetti.</p>
+<p>Aufprall: Belastungsrate (vertical loading rate) nach Lemire et al. (2022), gemessen bei 8–14 km/h und −20 bis +20 %, v in km/h, s in %:</p>
+<div class="f">VLR = 24.69·v + 16.15·s − 2.704·v·s + 73.21<br>Weniger Aufprall = 1 − VLR(v_Band, s) / VLR(v_flach, 0)</div>
+</div>
+<div>
+<h2>Grenzen</h2>
+<ul>
+<li>Minetti misst Stoffwechsel-Kosten, nicht Herzfrequenz oder Laktat. Strava hat 2017 auf ein HF-basiertes Modell umgestellt, das bergauf weniger Kredit gibt; die Wahrheit für dich liegt vermutlich zwischen Minetti und ACSM.</li>
+<li>Unter etwa 7.5 km/h gehen die meisten am Hang. Gehen hat eine eigene Kostenkurve, dann ist der Lauf-Faktor zu hoch.</li>
+<li>Gleicher Energieaufwand heisst nicht gleiche Belastung für den Körper. Was sich verschiebt, steht unten.</li>
+<li>Laufband-Anzeigen sind oft ungenau kalibriert, vor allem die Steigung.</li>
+</ul>
+</div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+<h2>Wohin die Belastung wandert</h2>
+<p class="sub" style="margin-bottom:12px">Bergauf ersetzt Steigung Tempo. Das senkt den Aufprall, verlagert die Arbeit aber auf andere Strukturen. Was für wen günstig ist, hängt von der eigenen Vorgeschichte ab.</p>
+<div class="load">
+ <div><b class="dn">↓ Aufprall</b>Die Belastungsrate beim Aufsetzen sinkt bei gleichem Sauerstoffverbrauch deutlich (Lemire 2022). Ab etwa 15 % verschwindet der Aufprall-Peak fast ganz (Gottschall &amp; Kram 2005).</div>
+ <div><b class="dn">↓ Bremskräfte</b>Weniger Abbremsen pro Schritt, dafür bis zu drei Viertel mehr Abstosskraft nach vorne.</div>
+ <div><b class="up">↑ Hüfte und Gesäss</b>Die Hüftstrecker liefern fast die gesamte Zusatzarbeit bergauf (Roberts &amp; Belliveau 2005).</div>
+ <div><b class="up">↑ Wade und Achillessehne</b>Mehr Vorfuss-Aufsatz und stärker gebeugtes Sprunggelenk: Die Wade arbeitet in gedehnter Position. Wer hier empfindlich ist, steigert Steigung und Umfang langsam.</div>
+ <div><b class="up">↓ Elastische Rückgabe</b>Sehnen speichern bergauf weniger Energie, die Muskeln leisten mehr selbst. Ermüdung kommt eher muskulär als vom Aufprall.</div>
+ <div><b>Bergab: das Gegenteil</b>Gleich steil bergab erhöht den Aufprall stark. Der Rechner gilt nur für Steigungen ab 0 %.</div>
+</div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+<h2>Quellen</h2>
+<ol class="src">
+<li>Minetti AE et al. (2002) Energy cost of walking and running at extreme uphill and downhill slopes. <a href="https://pubmed.ncbi.nlm.nih.gov/12183501/">J Appl Physiol 93:1039–1046</a></li>
+<li>Minetti &amp; Pavei (2018) Update and extension of the equivalent slope. <a href="https://cob.silverchair.com/jeb/article/221/15/jeb182303/19414/Update-and-extension-of-the-equivalent-slope-of">J Exp Biol</a></li>
+<li>Jones &amp; Doust (1996) A 1% treadmill grade most accurately reflects the energetic cost of outdoor running. <a href="https://www.pubmed.ncbi.nlm.nih.gov/8887211">J Sports Sci 14:321–327</a></li>
+<li>Lemire M et al. (2022) Correspondence between values of vertical loading rate and oxygen consumption during inclined running. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9448842/">Sports Med Open 8:114</a> (Aufprall-Formel)</li>
+<li>Gottschall &amp; Kram (2005) Ground reaction forces during downhill and uphill running. <a href="https://pubmed.ncbi.nlm.nih.gov/15652542/">J Biomech</a></li>
+<li>Roberts &amp; Belliveau (2005) Sources of mechanical power for uphill running in humans. <a href="https://journals.biologists.com/jeb/article/208/10/1963/15333/Sources-of-mechanical-power-for-uphill-running-in">J Exp Biol</a></li>
+<li>Vernillo G et al. (2017) Biomechanics and physiology of uphill and downhill running. <a href="https://static1.squarespace.com/static/55b7ffebe4b0568a75e3316b/t/5b35147a03ce64b0207284f9/1530205310614/Biomechanics+and+Physiology+of+Uphill+and+Downhill+Running.pdf">Sports Med</a></li>
+<li>Strava Engineering (2017) An improved GAP model. <a href="https://medium.com/strava-engineering/an-improved-gap-model-8b07ae8886c3">medium.com</a></li>
+</ol>
+</div></section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const C=i=>155.4*i**5-30.4*i**4-43.3*i**3+46.3*i**2+19.5*i+3.6;
+const A=i=>1+4.5*i;
+const VLR=(v,s)=>Math.max(0,24.6891*v+16.152*s-2.7037*v*s+73.2095);
+const impact=(v,i,veq)=>{const r=1-VLR(v,i*100)/VLR(veq,0);return Math.max(0,Math.min(1,r))};
+const inRange=(v,i,veq)=>v>=8&&v<=14&&i<=0.2&&veq<=16;
+const IC={
+ hm:'<path d="M3 20l6-10 4 6 3-4 5 8z"/><path d="M9 10l1.5-3"/>',
+ ruler:'<path d="M3 15l12-12 6 6-12 12z"/><path d="M7 11l2 2M10 8l2 2M13 5l2 2"/>',
+ clock:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M10 2h4"/>',
+ gauge:'<path d="M4 17a8 8 0 1 1 16 0"/><path d="M12 17l4-5"/>',
+ flat:'<path d="M3 17h18"/><path d="M5 13l3-3 3 3 3-3 3 3"/>',
+ up:'<path d="M12 20V5M6 11l6-6 6 6"/>',
+ scale:'<path d="M12 4v16M5 20h14M4 8h16"/><path d="M4 8l-2 5h4zM20 8l-2 5h4z"/>',
+ bolt:'<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>',
+ flame:'<path d="M12 21c-4 0-6-3-6-6 0-4 4-6 4-10 3 2 4 5 4 7 1-1 2-2 2-4 2 2 2 5 2 7 0 3-2 6-6 6z"/>',
+ o2:'<circle cx="9" cy="12" r="5"/><path d="M16 15h4l-4 4h4"/>',
+ lift:'<path d="M12 21V8M7 13l5-5 5 5"/><path d="M5 4h14"/>',
+ impact:'<path d="M4 20h16"/><path d="M8 16c2-6 6-6 8 0"/><path d="M12 4v5M7 6l2 3M17 6l-2 3"/>'
+};
+const ico=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
+let mode='t';
+const num=x=>{const n=parseFloat(String(x).replace(',','.'));return isFinite(n)?n:0};
+const minutes=s=>{s=String(s).trim();if(s.includes(':')){const[a,b]=s.split(':');return num(a)+num(b)/60}return num(s)};
+const pace=kmh=>{if(!(kmh>0))return'–';let s=Math.round(3600/kmh);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const hms=min=>{const s=Math.round(min*60),h=Math.floor(s/3600),m=Math.floor(s%3600/60),r=s%60;return(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(r).padStart(2,'0')};
+const f1=x=>x.toLocaleString('de-CH',{maximumFractionDigits:1,minimumFractionDigits:1});
+const f2=x=>x.toLocaleString('de-CH',{maximumFractionDigits:2,minimumFractionDigits:2});
+const f0=x=>Math.round(x).toLocaleString('de-CH');
+function factors(i,road){const r=road?0.01:0;return{m:C(i)/C(r),a:A(i)/A(r)}}
+let S={};
+function calc(){
+ const g=Math.max(0,Math.min(40,num($('g').value)))/100,v=num($('v').value),kg=num($('kg').value)||70,road=$('road').checked;
+ let t,d;
+ if(mode==='t'){t=minutes($('t').value);d=v*t/60}else{d=num($('d').value);t=v>0?d/v*60:0}
+ const F=factors(g,road),ang=Math.atan(g);
+ const hm=d*1000*Math.sin(ang),hor=d*Math.cos(ang);
+ S={g,v,t,d,kg,road,F,hm,hor};
+ $('rPace').textContent=pace(v*F.m);
+ $('rHm').textContent=f0(hm)+' m';
+ $('rFd').textContent=f2(d*F.m)+' km';
+ $('rFv').textContent=f1(v*F.m)+' km/h';
+ $('rFx').textContent='× '+f2(F.m);
+ const w=$('warn');
+ if(v>0&&v<7.5){w.hidden=false;w.textContent='Unter 7.5 km/h gehen die meisten am Hang. Dann ist der Lauf-Faktor zu hoch.'}
+ else if(g>0.25){w.hidden=false;w.textContent='Über 25 %: Minetti beruht hier auf wenigen Messungen, eher als grobe Schätzung lesen.'}
+ else w.hidden=true;
+ const Cn=C(g),vms=v/3.6,net=Cn*kg*d*1000/4184,extra=(F.m-1)*d*1000;
+ const veq=v*F.m,imp=impact(v,g,veq),ok=inRange(v,g,veq);
+ $('rImp').textContent=(ok?'':'≈ ')+'−'+f0(imp*100)+' %';
+ $('rImpBar').style.width=(imp*100).toFixed(1)+'%';
+ $('rImpT').textContent='weniger Aufprall-Belastung als flach bei '+pace(veq)+' min/km'+(ok?'':' (ausserhalb Messbereich, grob)');
+ const M=[
+  ['impact','Weniger Aufprall',(ok?'':'≈ ')+'−'+f0(imp*100)+' %','Belastungsrate '+f0(VLR(v,g*100))+' statt '+f0(VLR(veq,0))+' N/s/kg'+(ok?'':', extrapoliert'),1],
+  ['hm','Höhenmeter',f0(hm)+' m','sin(atan i) × Banddistanz'],
+  ['ruler','Banddistanz',f2(d)+' km','horizontal '+f2(hor)+' km'],
+  ['clock','Dauer',hms(t),'Band-Pace '+pace(v)+' min/km'],
+  ['gauge','Flach-Pace (Minetti)',pace(veq)+' min/km',f1(veq)+' km/h'],
+  ['gauge','Flach-Pace (ACSM)',pace(v*F.a)+' min/km',f1(v*F.a)+' km/h, Faktor × '+f2(F.a)],
+  ['flat','Flach-Distanz',f2(d*F.m)+' km','ACSM: '+f2(d*F.a)+' km'],
+  ['up','VAM',f0(t>0?hm/t*60:0)+' Hm/h','vertikale Geschwindigkeit'],
+  ['scale','100 Hm entsprechen',f0(hm>0?extra/hm*100:0)+' m flach','Zusatzaufwand, Minetti; ACSM '+f0(hm>0?(F.a-1)*d*1000/hm*100:0)+' m'],
+  ['bolt','Stoffwechsel-Leistung',f1(Cn*vms)+' W/kg','flach 0 %: '+f1(C(0)*vms)+' W/kg'],
+  ['flame','Energie netto',f0(net)+' kcal','ohne Grundumsatz, bei '+f1(kg)+' kg'],
+  ['lift','Hubleistung',f2(9.81*vms*Math.sin(ang))+' W/kg','reine Arbeit gegen die Schwerkraft'],
+  ['o2','Netto-VO₂ (≈)',f1(Cn*vms*60/20.9)+' ml/kg/min','≈ 20.9 J pro ml O₂']
+ ];
+ $('mx').innerHTML=M.map(([k,a,b,c,hi])=>`<div class="m${hi?' hi':''}">${ico(k)}<span>${a}</span><strong>${b}</strong><em>${c}</em></div>`).join('');
+ const gs=[0,2,4,6,8,10,12,15,20];if(!gs.includes(Math.round(g*1000)/10))gs.push(Math.round(g*1000)/10);gs.sort((a,b)=>a-b);
+ $('tH').textContent='Gleiches Tempo ('+f1(v)+' km/h), andere Steigung';
+ $('tab').tBodies[0].innerHTML=gs.map(p=>{const i=p/100,ff=factors(i,road),cur=Math.abs(i-g)<1e-9;return`<tr${cur?' class="cur"':''}><td>${f1(p)} %</td><td>× ${f2(ff.m)}</td><td>${pace(v*ff.m)}</td><td>${f1(v*ff.m)}</td><td>${f0(v*1000*Math.sin(Math.atan(i)))}</td><td>${pace(v*ff.a)}</td><td>${p?'−'+f0(impact(v,i,v*ff.m)*100)+' %':'–'}</td></tr>`}).join('');
+ draw();
+}
+const svg=$('svg'),fig=$('fig');
+function draw(){
+ const W=fig.clientWidth,H=fig.clientHeight;if(!W||!S.v)return;
+ const L=W<520?44:56,R=W<520?16:90,T=34,B=40,pw=W-L-R,ph=H-T-B;
+ const gmax=Math.max(20,Math.ceil(S.g*100/5)*5);
+ const ys=[];for(let p=0;p<=gmax;p+=0.5){const ff=factors(p/100,S.road);ys.push([p,S.v*ff.m,S.v*ff.a])}
+ const ymax=Math.ceil(Math.max(...ys.map(r=>r[1]))/2)*2,ymin=Math.floor(Math.min(S.v,...ys.map(r=>r[2]))/2)*2;
+ const x=p=>L+p/gmax*pw,y=k=>T+ph-(k-ymin)/(ymax-ymin)*ph;
+ const path=j=>ys.map((r,k)=>(k?'L':'M')+x(r[0]).toFixed(1)+' '+y(r[j]).toFixed(1)).join('');
+ let o='';
+ const step=(ymax-ymin)>12?4:2;
+ for(let k=ymin;k<=ymax;k+=step)o+=`<line x1="${L}" x2="${L+pw}" y1="${y(k)}" y2="${y(k)}" stroke="var(--line)" stroke-width="1"/><text x="${L-8}" y="${y(k)+4}" text-anchor="end">${k}</text>`;
+ const xs=W<520?10:5;for(let p=0;p<=gmax;p+=xs)o+=`<text x="${x(p)}" y="${H-14}" text-anchor="middle">${p} %</text>`;
+ o+=`<text x="${L}" y="18" style="font-weight:600;fill:var(--ink)">Flach-Tempo in km/h bei ${f1(S.v)} km/h auf dem Band</text>`;
+ o+=`<path d="${path(2)}" fill="none" stroke="var(--blue)" stroke-width="2" stroke-dasharray="6 5"/>`;
+ o+=`<path d="${path(1)}" fill="none" stroke="var(--red)" stroke-width="3.5" stroke-linejoin="round"/>`;
+ const last=ys[ys.length-1];
+ if(W>=520){o+=`<text x="${x(gmax)+8}" y="${y(last[1])+4}" style="fill:var(--red);font-weight:600">Minetti</text><text x="${x(gmax)+8}" y="${y(last[2])+4}" style="fill:var(--blue);font-weight:600">ACSM</text>`}
+ else{o+=`<text x="${L+8}" y="${T+14}" style="fill:var(--red);font-weight:600">— Minetti</text><text x="${L+8}" y="${T+32}" style="fill:var(--blue);font-weight:600">- - ACSM</text>`}
+ const cx=x(S.g*100),cy=y(S.v*S.F.m),ay=y(S.v*S.F.a);
+ o+=`<line x1="${cx}" x2="${cx}" y1="${T}" y2="${T+ph}" stroke="var(--ink)" stroke-width="1" stroke-dasharray="2 3"/>`;
+ o+=`<circle cx="${cx}" cy="${ay}" r="5" fill="var(--card)" stroke="var(--blue)" stroke-width="2"/><circle cx="${cx}" cy="${cy}" r="7" fill="var(--red)" stroke="var(--card)" stroke-width="2"/>`;
+ const lab=`${f1(S.g*100)} % → ${pace(S.v*S.F.m)} min/km`,lx=cx>W*0.6?cx-12:cx+12;
+ o+=`<text x="${lx}" y="${cy-12}" text-anchor="${cx>W*0.6?'end':'start'}" style="fill:var(--ink);font-weight:600">${lab}</text>`;
+ svg.innerHTML=o;
+}
+const ro=new ResizeObserver(draw);ro.observe(fig);
+function setMode(m){mode=m;$('mT').setAttribute('aria-pressed',m==='t');$('mD').setAttribute('aria-pressed',m==='d');$('tBox').hidden=m!=='t';$('dBox').hidden=m!=='d';calc()}
+$('mT').onclick=()=>setMode('t');$('mD').onclick=()=>setMode('d');
+$('f').addEventListener('input',calc);$('f').addEventListener('submit',e=>e.preventDefault());
+document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const[g,v,m,val]=b.dataset.p.split(',');$('g').value=g;$('v').value=v;if(m==='t')$('t').value=val;else $('d').value=val;setMode(m)});
+calc();
+}
+</script>
+
+<script>if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}</script>
+</body>
+</html>

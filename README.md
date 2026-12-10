@@ -1,0 +1,26 @@
+# Uphill → Flat Pace Converter
+
+Rechnet Laufband-Steigungsläufe in ein flaches Äquivalent um: Flach-Pace, Flach-Distanz, Höhenmeter, VAM, Energie und wie viel weniger Aufprall-Belastung entsteht als bei einem flachen Strassenlauf mit gleichem Aufwand.
+
+**App:** https://nullkru.github.io/uphilltready/
+Auf dem Smartphone öffnen und «Zum Home-Bildschirm» (iPhone) bzw. «App installieren» (Android) wählen. Funktioniert danach auch offline.
+
+## Formeln
+
+- **Aufwand:** Energiekosten des Laufens nach Minetti et al. (2002)
+  `C(i) = 155.4i⁵ − 30.4i⁴ − 43.3i³ + 46.3i² + 19.5i + 3.6` (J·kg⁻¹·m⁻¹), Faktor = C(i)/C(0)
+- **Vergleich:** ACSM, Faktor = 1 + 4.5·i
+- **Aufprall:** Vertical Loading Rate nach Lemire et al. (2022)
+  `VLR = 24.69·v + 16.15·s − 2.704·v·s + 73.21` (v in km/h, s in %)
+- **Strasse vs. Laufband:** optional 1 % Laufband = flach draussen (Jones & Doust 1996)
+
+## Quellen
+
+- Minetti AE et al. (2002) J Appl Physiol 93:1039–1046
+- Lemire M et al. (2022) Sports Med Open 8:114
+- Jones AM & Doust JH (1996) J Sports Sci 14:321–327
+- Gottschall JS & Kram R (2005) J Biomech
+- Roberts TJ & Belliveau RA (2005) J Exp Biol
+- Vernillo G et al. (2017) Sports Med
+
+Schätzwerte für Trainingszwecke, keine medizinische Beratung.
