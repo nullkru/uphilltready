@@ -62,6 +62,8 @@ input:focus-visible,button:focus-visible{outline:2px solid var(--red);outline-of
 .m{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:12px}
 .m svg{grid-row:span 3;width:36px;height:36px;padding:7px;border-radius:10px;background:var(--panel);stroke:var(--ink);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .m.hi svg{background:#7fe0a8;stroke:#0d0f10}
+.th{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 16px;margin-bottom:12px}
+.th h2{margin:0}.th .chk{margin:0}
 .load{display:grid;grid-template-columns:repeat(auto-fit,minmax(14em,1fr));gap:12px;margin-top:6px}
 .load div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
 .load b{display:block;font:600 17px/1.3 "Inter Tight",sans-serif;margin-bottom:4px}
@@ -145,7 +147,7 @@ a{color:var(--blue)}
 </div></section>
 
 <section class="band" style="padding-top:0"><div class="wrap">
-<h2 id="tH">Gleiches Tempo, andere Steigung</h2>
+<div class="th"><h2 id="tH">Gleiches Tempo, andere Steigung</h2><label class="chk"><input type="checkbox" id="fine"><span>0.5 %-Schritte</span></label></div>
 <div class="scroll"><table id="tab"><thead id="tabH"><tr><th>Steigung</th><th>Faktor</th><th>Flach-Pace</th><th>Flach km/h</th><th>Hm/h</th><th>Minetti-Pace</th><th>Aufprall</th></tr></thead><tbody></tbody></table></div>
 </div></section>
 
@@ -271,7 +273,8 @@ function calc(){
   ['o2','Netto-VO₂ (≈)',f1(Cn*vms*60/20.9)+' ml/kg/min','≈ 20.9 J pro ml O₂']
  ];
  $('mx').innerHTML=M.map(([k,a,b,c,hi])=>`<div class="m${hi?' hi':''}">${ico(k)}<span>${a}</span><strong>${b}</strong><em>${c}</em></div>`).join('');
- const gs=[0,2,4,6,8,10,12,15,20];if(!gs.includes(Math.round(g*1000)/10))gs.push(Math.round(g*1000)/10);gs.sort((a,b)=>a-b);
+ const fine=$('fine').checked,gmx=Math.max(20,Math.ceil(g*100));
+ const gs=fine?Array.from({length:gmx*2+1},(_,k)=>k/2):[0,2,4,6,8,10,12,14,16,18,20];if(!gs.includes(Math.round(g*1000)/10))gs.push(Math.round(g*1000)/10);gs.sort((a,b)=>a-b);
  if(H){
   $('tH').textContent=f0(hT)+' Hm bei gleichem Aufwand (flach '+pace(veq)+' min/km)';
   $('tabH').innerHTML='<tr><th>Steigung</th><th>Bandtempo</th><th>Distanz</th><th>Dauer</th><th>Flach-Distanz</th><th>Aufprall</th></tr>';
@@ -313,11 +316,11 @@ function draw(){
 const ro=new ResizeObserver(draw);ro.observe(fig);
 function setMode(m){mode=m;[['t','mT','tBox'],['d','mD','dBox'],['h','mH','hBox']].forEach(([k,bt,bx])=>{$(bt).setAttribute('aria-pressed',m===k);$(bx).hidden=m!==k});calc()}
 $('mT').onclick=()=>setMode('t');$('mD').onclick=()=>setMode('d');$('mH').onclick=()=>setMode('h');
-$('f').addEventListener('input',calc);$('f').addEventListener('submit',e=>e.preventDefault());
+$('f').addEventListener('input',calc);$('fine').addEventListener('change',calc);$('f').addEventListener('submit',e=>e.preventDefault());
 document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const[g,v,m,val]=b.dataset.p.split(',');$('g').value=g;$('v').value=v;$({t:'t',d:'d',h:'h'}[m]).value=val;setMode(m)});
 const KEY='uphill-flat-pace-v1',IDS=['g','v','t','d','h','kg'];
-function save(){try{const o={mode,road:$('road').checked};IDS.forEach(k=>o[k]=$(k).value);localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}}
-try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o){IDS.forEach(k=>{if(o[k]!=null)$(k).value=o[k]});$('road').checked=!!o.road;if(['t','d','h'].includes(o.mode)){setMode(o.mode)}}}catch(e){}
+function save(){try{const o={mode,road:$('road').checked,fine:$('fine').checked};IDS.forEach(k=>o[k]=$(k).value);localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}}
+try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o){IDS.forEach(k=>{if(o[k]!=null)$(k).value=o[k]});$('road').checked=!!o.road;$('fine').checked=!!o.fine;if(['t','d','h'].includes(o.mode)){setMode(o.mode)}}}catch(e){}
 calc();
 }
 </script>
