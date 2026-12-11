@@ -1,5 +1,5 @@
 // Offline cache for the Uphill calculator. Bump VERSION after changing any file.
-const VERSION = 'uphill-v14';
+const VERSION = 'uphill-v15';
 const CORE = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
