@@ -422,7 +422,7 @@ function draw(){
  /* ACSM below-right of its point (clear of the rising curve); near the right edge above-left instead */
  const low=!R0&&cy+26>T0+ph-4,ly=R0||low?cy-16:cy+26;let my=Math.min(ay-14,R0||low?ly-24:cy-14);if(my<T0+8)my=R0?cy+30:Math.max(ay+26,ly+24);
  const pill=(px,py,t,st,cw)=>{const w=t.length*cw+12,rx=anc==='end'?px-w+6:px-6;return`<rect x="${rx}" y="${py-15}" width="${w}" height="21" rx="5" fill="var(--card)" opacity=".92"/><text x="${px}" y="${py}" text-anchor="${anc}" style="${st};stroke-width:0">${t}</text>`};
- const mt='Minetti '+spd(S.v*S.F.s);
+ const mt='Minetti '+paceS(S.v*S.F.s);
  o+=pill(lx,my,mt,'fill:var(--blue);font-weight:500',7.1);
  o+=pill(lx,ly,lab,'fill:var(--ink);font-weight:700',7.9);
  svg.innerHTML=o;
