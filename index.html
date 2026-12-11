@@ -310,9 +310,9 @@ const wt=kg=>f1(kg*U().kw)+' '+U().wt;
 const hms=min=>{const s=Math.round(min*60),h=Math.floor(s/3600),m=Math.floor(s%3600/60),r=s%60;return(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(r).padStart(2,'0')};
 function factors(i,road){const r=road?0.01:0;return{p:A(i)/A(r),s:C(i)/C(r)}}
 /* presets in metric: grade, km/h, mode, value (min | km | m) */
-const PRE=[[8.5,10,'t',20,1],[9,9,'t',20],[9,9,'d',3],[15,6.5,'t',30],[5,11,'t',10],[12,7.5,'h',500]];
+const PRE=[[8.5,10,'t',20,1],[9,9,'t',20],[15,6.5,'t',30],[5,11,'t',10],[9,10,'h',420]];
 function rnd(x,st){return Math.round(x/st)*st}
-function presetVals(p){const[g,v,m,val]=p,u=U();return{g,v:+(v*u.k).toFixed(1),m,val:m==='t'?val:m==='d'?+(val*u.kd).toFixed(2):rnd(val*u.ke,units==='m'?50:100)}}
+function presetVals(p){const[g,v,m,val]=p,u=U();return{g,v:+(v*u.k).toFixed(1),m,val:m==='t'?val:m==='d'?+(val*u.kd).toFixed(2):rnd(val*u.ke,units==='m'?10:100)}}
 function renderPresets(){
  $('presets').innerHTML=PRE.map((p,k)=>{const q=presetVals(p);let lab;
   if(p[4])lab=tr('std',paceS(p[1]*A(p[0]/100)));
@@ -418,7 +418,13 @@ function draw(){
  o+=`<line x1="${cx}" x2="${cx}" y1="${T0}" y2="${T0+ph}" stroke="var(--ink)" stroke-width="1" stroke-dasharray="2 3"/>`;
  o+=`<circle cx="${cx}" cy="${ay}" r="5" fill="var(--card)" stroke="var(--blue)" stroke-width="2"/><circle cx="${cx}" cy="${cy}" r="7" fill="var(--red)" stroke="var(--card)" stroke-width="2"/>`;
  const lab=`${f1(S.g*100)} % → ${paceS(S.v*S.F.p)}`,lx=cx>W*0.6?cx-12:cx+12;
- o+=`<text x="${lx}" y="${cy-12}" text-anchor="${cx>W*0.6?'end':'start'}" style="fill:var(--ink);font-weight:600">${lab}</text>`;
+ const R0=cx>W*0.6,anc=R0?'end':'start';
+ /* ACSM below-right of its point (clear of the rising curve); near the right edge above-left instead */
+ const low=!R0&&cy+26>T0+ph-4,ly=R0||low?cy-16:cy+26;let my=Math.min(ay-14,R0||low?ly-24:cy-14);if(my<T0+8)my=R0?cy+30:Math.max(ay+26,ly+24);
+ const pill=(px,py,t,st,cw)=>{const w=t.length*cw+12,rx=anc==='end'?px-w+6:px-6;return`<rect x="${rx}" y="${py-15}" width="${w}" height="21" rx="5" fill="var(--card)" opacity=".92"/><text x="${px}" y="${py}" text-anchor="${anc}" style="${st};stroke-width:0">${t}</text>`};
+ const mt='Minetti '+spd(S.v*S.F.s);
+ o+=pill(lx,my,mt,'fill:var(--blue);font-weight:500',7.1);
+ o+=pill(lx,ly,lab,'fill:var(--ink);font-weight:700',7.9);
  svg.innerHTML=o;
 }
 const ro=new ResizeObserver(draw);ro.observe(fig);
