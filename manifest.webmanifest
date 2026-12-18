@@ -1,6 +1,6 @@
 {
   "name": "Uphill → Flat Pace Converter",
-  "short_name": "Flat Pace",
+  "short_name": "UphillTready GAP",
   "description": "Treadmill incline → flat pace, climb and impact calculator. Deutsch / English, km / miles.",
   "start_url": "./",
   "scope": "./",
